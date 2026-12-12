@@ -108,7 +108,7 @@ first.textContent='用下方七題選單整理設計想法，也可自己填寫�
 const form=document.createElement('section');
 form.id='ideas';form.className='box';
 first.closest('.box').after(form);
-form.innerHTML='<h2>我的住宅設計 <small id="n7"></small></h2><p class="note">每列可選一項或自行輸入，自填優先。進度只保存在此瀏覽器，請勿填寫住家地址。</p>';
+form.innerHTML='<h2>我的住宅設計 <small id="n7"></small></h2><p><a class="btn ghost small" href="https://tseng27.github.io/edu-home-design/#links" target="_blank" rel="noopener">參考網頁｜雙語設計圖鑑・住宅案例 ↗</a></p><p class="note">每列可選一項或自行輸入，自填優先。進度只保存在此瀏覽器，請勿填寫住家地址。</p>';
 const key='home-ideas-seven-v1';let state={};try{state=JSON.parse(localStorage.getItem(key))||{}}catch{}
 const groups=[
 ['住宅名稱',['名稱','晴光小院|聽雨居|森之間|拾光宅|海風慢屋|雲邊小築']],
@@ -121,6 +121,12 @@ const groups=[
 ];
 const reads=groups.map(([title,...fields],i)=>{
 const box=document.createElement('fieldset');form.append(box);box.innerHTML='<legend>0'+(i+1)+'　'+title+'</legend>';
+if(i===4)box.insertAdjacentHTML('beforeend','<a href="https://tseng27.github.io/edu-home-design/#links" target="_blank" rel="noopener">看建築風格與住宅案例 ↗</a><p class="note">比較兩棟住宅的外形、建材與配色，再選出你喜歡的搭配。</p>');
+let garden;
+if(i===6){
+box.insertAdjacentHTML('beforeend','<a href="https://tseng27.github.io/edu-home-design/#garden" target="_blank" rel="noopener">庭園設計圖鑑｜看九種風格與綠化方式 ↗</a><p class="note">想在樹下乘涼、種香草，還是從窗邊看見綠意？看完圖片回來選擇，免另交圖。</p><label>庭園風格或綠化方式（選填）<select><option value="">暫不選擇</option><option value="日式枯山水">日式枯山水 · Japanese Dry Garden</option><option value="自然生態庭園">自然生態庭園 · Native Plant Garden</option><option value="熱帶庭園">熱帶庭園 · Tropical Garden</option><option value="現代極簡庭園">現代極簡庭園 · Minimalist Garden</option><option value="英式鄉村花園">英式鄉村花園 · English Cottage Garden</option><option value="地中海庭園">地中海庭園 · Mediterranean Garden</option><option value="雨水花園">雨水花園 · Rain Garden</option><option value="食用庭園">食用庭園 · Edible Garden</option><option value="陽台或窗邊綠化">陽台或窗邊綠化 · Small Balcony Garden</option></select></label>');
+garden=box.querySelector('select');garden.value=state.garden||'';
+}
 const values=fields.map(([name,str],j)=>{
 const k=i+'-'+j,opts=str.split('|'),input=document.createElement('input');input.type='text';input.placeholder='其他／自填'+name;input.setAttribute('aria-label','自填'+name);input.value=state[k+'t']||'';
 if(i===2){
@@ -130,7 +136,7 @@ return ()=>{state[k]=opts.filter((_,a)=>checks[a].checked);state[k+'t']=input.va
 }
 const row=document.createElement('div'),select=document.createElement('select');row.className='pair';select.setAttribute('aria-label',name);select.add(new Option('請選擇'+name,''));opts.forEach(x=>select.add(new Option(x,x)));select.value=state[k]||'';row.append(select,input);box.append(row);
 return ()=>{state[k]=select.value;state[k+'t']=input.value;const v=input.value.trim()||select.value;return v?(fields.length>1?name+'：':'')+v:''}
-});return ()=>{const v=values.map(f=>f());return v.every(Boolean)?v.join('，'):''}
+});return ()=>{const v=values.map(f=>f());if(garden){state.garden=garden.value;if(garden.value)v.push("庭園設計："+garden.value)}return v.every(Boolean)?v.join('，'):''}
 });
 form.insertAdjacentHTML('beforeend','<h2>我的七題回答</h2><textarea readonly aria-label="七題回答"></textarea><div class="row"><button class="btn" type="button">複製七題回答</button><span role="status"></span></div>');
 const area=form.querySelector('textarea'),copy=form.querySelector('button'),msg=form.querySelector('[role=status]'),pre=prompt.querySelector('pre'),ai=prompt.querySelector('[data-copy]');
