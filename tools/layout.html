@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空間配置小幫手</title>
+<meta name="claude:search" content="給高中生用的住宅空間配置小工具。點選房間、排好前後左右位置，選樓層和方位，網頁會即時畫出每一層的方塊配置圖，並產生牆線平面圖、家具配置圖、3D 等角透視圖的 AI 提示詞，可複製貼到 Gemini 或 ChatGPT。像一張會自己長出來的建築草圖。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141a18);--ink:light-dark(#1d2321,#ecefe9);--mut:light-dark(#5d6762,#a7b0aa);
+--band:light-dark(#23403a,#0e1a17);--bandInk:#f3efe6;--wood:light-dark(#c8702a,#e0904a);
+--pale:light-dark(#f4ebdd,#2a2620);--line:light-dark(#d9d4ca,#34403b);--card:light-dark(#faf7f1,#1b2320);
+--glass:light-dark(#2f7fb8,#6fb5e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--bandInk)}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:900}
+header p{margin:0;max-width:62ch;opacity:.9}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 12px}
+h3{font-size:18px;margin:18px 0 8px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.plan{order:-1}}
+.plan{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+@media(max-width:860px){.plan{position:static}}
+.plan svg{width:100%;height:auto;display:block}
+.cap{font-size:14px;color:var(--mut);margin:8px 2px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.q{border-top:1px solid var(--line);padding-top:6px}
+.q small{display:block;color:var(--mut);font-size:14px;margin:-4px 0 8px}
+.lane{background:var(--pale);border-radius:12px;padding:10px;margin-bottom:10px}
+.lane b{display:block;font-size:15px;margin-bottom:6px}
+.room{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;margin-top:6px}
+.room .nm{font-weight:700;flex:1 1 8em}
+.room .btns{display:flex;gap:4px}
+.room .btns{flex-wrap:wrap;justify-content:flex-end}
+.ib{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;line-height:1}
+.room select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 6px}
+.add{display:flex;gap:8px;margin-top:8px}
+.add input{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.add button{height:44px;border-radius:10px;border:0;background:var(--wood);color:#fff;padding:0 16px;cursor:pointer;font-weight:700}
+.steps{background:var(--pale)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tab{display:flex;gap:10px;align-items:center;text-align:left;min-height:64px;padding:10px;border-radius:12px;border:2px solid transparent;background:var(--bg);cursor:pointer}
+.tab svg{width:52px;height:52px;flex:none}
+.tab span{font-weight:700;line-height:1.25}
+.tab span i{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--mut)}
+.tab[aria-selected=true]{border-color:var(--wood)}
+.panel{background:var(--bg);border-radius:14px;padding:clamp(16px,2.5vw,28px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+@media(max-width:860px){.panel{grid-template-columns:minmax(0,1fr)}}
+.what{font-size:17px}
+.what strong{color:var(--wood)}
+textarea{width:100%;min-height:220px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:12px;font:15px/1.65 "Noto Sans TC",system-ui,sans-serif;color:var(--ink);resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.ok{font-size:14px;color:var(--wood);align-self:center}
+ul.ck{padding-left:1.2em;margin:6px 0}
+ul.ck li{margin:4px 0}
+.fix{display:flex;flex-wrap:wrap;gap:6px}
+.fix button{min-height:40px;border-radius:8px;border:1px dashed var(--mut);background:transparent;padding:6px 10px;cursor:pointer;font-size:15px}
+footer{color:var(--mut);font-size:14px}
+.order{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.tab,.chip{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>空間配置小幫手</h1>
+<p>不用懂建築名詞。點選你家要有哪些空間、放在前面還是後面，右邊會馬上畫出你的方塊配置圖；下面再幫你寫好四種圖的 AI 提示詞，複製貼到 Gemini 或 ChatGPT 就能生成。</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap top">
+<div>
+<h2>先回答你的家</h2>
+<div class="q"><h3>1．大窗戶朝哪個方向？（方位）</h3><small>就是看最好風景的那一面，圖上畫在最下方。四周會標出東南西北。</small><div class="row" id="face"></div><p class="cap" id="sun" style="margin-top:8px"></p></div>
+<div class="q"><h3>2．蓋幾層樓？</h3><small>兩層以上會自動加「樓梯」，每一層的樓梯要放在同一個位置。</small><div class="row" id="floors"></div></div>
+<div class="q"><h3>3．每一層要哪些空間？怎麼排？</h3><small>「前排」靠大窗戶、看得到風景；「後排」比較安靜隱密。用 ← → 換左右，⇅ 換前後排，⇡⇣ 搬到別層。左右是「站在大窗戶外面看房子」的左右。</small>
+<div class="row" id="ftabs" role="tablist" style="margin-bottom:8px"></div>
+<div id="lanes"></div>
+<div class="row" id="palette"></div>
+<div class="add"><input id="custom" placeholder="自己加一個空間，例如：貓咪房" aria-label="自訂空間名稱"><button id="addBtn" type="button">加入</button></div>
+</div>
+<div class="q"><h3>4．大門開在哪個空間？</h3><small>從外面走進來，第一步踏進的地方（1 樓）。</small><select id="door" class="chip" style="width:100%"></select></div>
+<div class="q"><h3>5．你喜歡的材質和顏色（可複選）</h3><small>這組就是你的「材質色票」，第 4～9 欄都要沿用。</small><div class="row" id="mats"></div></div>
+</div>
+
+<div class="plan">
+<div class="row" id="ptabs" style="margin-bottom:8px"></div>
+<svg id="svg" viewBox="0 0 800 560" role="img" aria-label="方塊配置圖預覽"></svg>
+<p class="cap" id="cap"></p>
+<div class="acts"><button class="btn alt" id="saveImg" type="button">存成圖片</button><button class="btn alt" id="reset" type="button">換回示範</button><span class="ok" id="saveMsg"></span></div>
+<p class="cap">一開始是老師「山嵐靜居」的示範配置，請改成你自己的家。存不了圖就直接截圖。</p>
+</div>
+</div></section>
+
+<section class="band steps"><div class="wrap">
+<h2>再照順序生成四張圖</h2>
+<p style="margin:0 0 14px;color:var(--mut)">四張都在第 2 欄的<strong style="color:var(--ink)">同一個 AI 對話</strong>裡做，一次一張。前一張是下一張的底稿。</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="panel" id="panel" role="tabpanel"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">《我理想中的家》第 3 欄｜空間配置。工具只幫你寫提示詞，圖要在你自己的 Gemini 或 ChatGPT 對話裡生成。你的選擇會自動存在這台裝置上。</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LIB={
+'客廳':{c:'#e9c98f',f:'三人沙發 210×90、茶几 120×60、電視櫃'},
+'客廳＋閱讀區':{c:'#e9c98f',f:'三人沙發 210×90、單人椅、整面書牆 深 35'},
+'廚餐區':{c:'#f0d9a8',f:'一字型流理台 240×60、四人餐桌 140×80、冰箱'},
+'玄關':{c:'#d8cbb5',f:'鞋櫃 120×35、穿鞋椅'},
+'臥室':{c:'#bcd3c4',f:'雙人床 150×190、床頭櫃×2、衣櫃 180×60'},
+'衛浴':{c:'#b9d2de',f:'馬桶、洗手台 80×50、淋浴間 90×90'},
+'工作室':{c:'#cfc4dd',f:'大工作桌 180×80、畫架、收納櫃'},
+'書房':{c:'#cfc4dd',f:'書桌 140×60、椅子、書櫃 120×35'},
+'小孩房':{c:'#bcd3c4',f:'單人床 90×190、書桌 120×60、衣櫃'},
+'和室':{c:'#dcd2b0',f:'榻榻米 4 塊、矮桌'},
+'洗衣間':{c:'#b9d2de',f:'洗衣機、晾衣桿'},
+'樓梯':{c:'#a9a39a',f:'直跑樓梯 寬 90、約 16 階'},
+'觀景平台':{c:'#c79a6a',o:1,f:'躺椅×2、小邊桌'},
+'露台':{c:'#c79a6a',o:1,f:'戶外桌椅、盆栽'},
+'庭院':{c:'#9cc58f',o:1,f:'草地、樹、步道'}
+};
+const SZ={S:{t:'小',w:3},M:{t:'中',w:4.5},L:{t:'大',w:6.5}};
+const DIRS=['北','東','南','西'];
+const opp=d=>DIRS[(DIRS.indexOf(d)+2)%4];
+const cw=d=>DIRS[(DIRS.indexOf(d)+1)%4];
+const ccw=d=>DIRS[(DIRS.indexOf(d)+3)%4];
+const SUN={'東':'朝東：早上陽光照進來，下午比較涼。','南':'朝南：冬天陽光最多，夏天要有屋簷遮陽。','西':'朝西：看得到夕陽，但下午西曬很熱，要用深屋簷或樹擋。','北':'朝北：光線柔和穩定、不刺眼，冬天比較冷。'};
+const MATS=['溫暖木頭','灰色清水模','白色明亮','深色沉穩','自然石材','綠意植栽','大片玻璃'];
+const FN=['1 樓','2 樓','3 樓'];
+const SAMPLE={face:'西',door:'玄關',mats:['溫暖木頭','灰色清水模','大片玻璃'],fur:{},
+floors:[{front:[{n:'觀景平台',s:'M'},{n:'客廳＋閱讀區',s:'L'},{n:'廚餐區',s:'M'},{n:'玄關',s:'S'}],back:[{n:'臥室',s:'M'},{n:'衛浴',s:'S'},{n:'工作室',s:'M'}]}]};
+const KEY='dreamhome-layout-v2';
+let st;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!Array.isArray(st.floors))st=JSON.parse(JSON.stringify(SAMPLE));
+st.fur=st.fur||{};
+let cur=0,tab=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const L=()=>st.floors[cur];
+const fl=f=>[...f.front,...f.back];
+const all=()=>st.floors.flatMap(fl);
+const uniq=()=>[...new Set(all().map(r=>r.n))];
+const info=n=>LIB[n]||{c:'#e3ddd2',f:''};
+const fur=n=>st.fur[n]??info(n).f;
+const multi=()=>st.floors.length>1;
+
+function setFloors(k){
+ while(st.floors.length<k)st.floors.push({front:[],back:[]});
+ if(st.floors.length>k){const extra=st.floors.splice(k);extra.forEach(f=>fl(f).forEach(r=>{if(r.n!=='樓梯'&&!all().some(x=>x.n===r.n))st.floors[k-1].back.push(r)}))}
+ if(k>1)st.floors.forEach(f=>{if(!fl(f).some(r=>r.n==='樓梯'))f.back.push({n:'樓梯',s:'S'})});
+ else st.floors.forEach(f=>{f.front=f.front.filter(r=>r.n!=='樓梯');f.back=f.back.filter(r=>r.n!=='樓梯')});
+ if(cur>=k)cur=k-1;
+}
+
+function renderControls(){
+ $('#face').innerHTML=DIRS.map(f=>`<button type="button" class="chip" data-face="${f}" aria-pressed="${st.face===f}">朝${f}</button>`).join('');
+ $('#sun').textContent=SUN[st.face];
+ $('#floors').innerHTML=[1,2,3].map(k=>`<button type="button" class="chip" data-fl="${k}" aria-pressed="${st.floors.length===k}">${k} 層樓</button>`).join('');
+ const ft=st.floors.map((f,i)=>`<button type="button" class="chip" role="tab" data-cur="${i}" aria-pressed="${i===cur}">正在排 ${FN[i]}</button>`).join('');
+ $('#ftabs').innerHTML=multi()?ft:'';
+ $('#ptabs').innerHTML=multi()?st.floors.map((f,i)=>`<button type="button" class="chip" data-cur="${i}" aria-pressed="${i===cur}">${FN[i]}</button>`).join(''):'';
+ const lane=(k,label)=>`<div class="lane"><b>${label}</b>${L()[k].length?L()[k].map((r,i)=>`
+ <div class="room"><span class="nm">${esc(r.n)}</span>
+ <select data-sz="${k}:${i}" aria-label="${esc(r.n)}大小">${Object.entries(SZ).map(([s,v])=>`<option value="${s}"${r.s===s?' selected':''}>${v.t}（約 ${v.w} m 寬）</option>`).join('')}</select>
+ <span class="btns"><button class="ib" type="button" data-mv="${k}:${i}:-1" aria-label="往左">←</button><button class="ib" type="button" data-mv="${k}:${i}:1" aria-label="往右">→</button><button class="ib" type="button" data-sw="${k}:${i}" aria-label="換前後排">⇅</button>${multi()&&r.n!=='樓梯'?`${cur<st.floors.length-1?`<button class="ib" type="button" data-up="${k}:${i}:1" aria-label="搬到上一層">⇡</button>`:''}${cur>0?`<button class="ib" type="button" data-up="${k}:${i}:-1" aria-label="搬到下一層">⇣</button>`:''}`:''}${r.n==='樓梯'&&multi()?'':`<button class="ib" type="button" data-rm="${k}:${i}" aria-label="移除">×</button>`}</span></div>`).join(''):'<span style="color:var(--mut);font-size:14px">這排還沒有空間</span>'}</div>`;
+ $('#lanes').innerHTML=(multi()?`<p class="cap" style="margin:0 0 6px">現在排的是 <b style="color:var(--ink)">${FN[cur]}</b>。</p>`:'')+lane('front','前排｜靠大窗戶，左 → 右')+lane('back','後排｜安靜區，左 → 右');
+ const used=new Set(fl(L()).map(r=>r.n));
+ $('#palette').innerHTML=Object.keys(LIB).filter(n=>!used.has(n)&&n!=='樓梯').map(n=>`<button type="button" class="chip" data-add="${n}">＋ ${n}</button>`).join('');
+ const rooms=fl(st.floors[0]).filter(r=>!info(r.n).o&&r.n!=='樓梯');
+ if(!rooms.some(r=>r.n===st.door))st.door=rooms[0]?.n||'';
+ $('#door').innerHTML=rooms.map(r=>`<option${r.n===st.door?' selected':''}>${esc(r.n)}</option>`).join('');
+ $('#mats').innerHTML=MATS.map(m=>`<button type="button" class="chip" data-mat="${m}" aria-pressed="${st.mats.includes(m)}">${m}</button>`).join('');
+}
+
+const northRot=()=>({'西':-90,'南':0,'東':90,'北':180}[st.face]);
+const sumW=a=>a.reduce((t,r)=>t+SZ[r.s].w,0);
+const houseLen=()=>Math.max(6,...st.floors.map(f=>Math.max(sumW(f.front),sumW(f.back))));
+
+function drawPlan(){
+ const W=800,H=560,top=78,fd=5,bd=4,f=L();
+ const len=houseLen();
+ const sc=Math.min((W-150)/len,(H-top-150)/(fd+bd));
+ const x0=(W-len*sc)/2,yb=top,yf=top+bd*sc,ye=yf+fd*sc,xe=x0+len*sc;
+ const ink=getComputedStyle(document.body).color;
+ let g='';
+ const row=(arr,y,d)=>{let x=x0;const out=arr.map(r=>{const w=SZ[r.s].w*sc,I=info(r.n);
+  const fill=I.o?'url(#hatch)':r.n==='樓梯'?'url(#stair)':I.c;
+  const s=`<rect x="${x}" y="${y}" width="${w}" height="${d*sc}" fill="${fill}" stroke="#1d2321" stroke-width="${I.o?1.5:3}" ${I.o?'stroke-dasharray="6 4"':''}/>
+  <text x="${x+w/2}" y="${y+d*sc/2-4}" text-anchor="middle" font-size="${Math.min(20,w/5.2)}" font-weight="700" fill="#1d2321" paint-order="stroke" stroke="#fffdf8" stroke-width="3">${esc(r.n)}</text>
+  <text x="${x+w/2}" y="${y+d*sc/2+18}" text-anchor="middle" font-size="13" fill="#3d4542">約 ${SZ[r.s].w}×${d} m</text>`;
+  const o={s,x,w,n:r.n};x+=w;return o;});
+  if(arr.length&&x<xe-1)out.push({s:`<rect x="${x}" y="${y}" width="${xe-x}" height="${d*sc}" fill="none" stroke="#1d2321" stroke-dasharray="4 6"/><text x="${(x+xe)/2}" y="${y+d*sc/2+5}" text-anchor="middle" font-size="13" fill="#6b7570">${cur?'屋頂平台或挑空':'空著'}</text>`,x,w:0,n:''});
+  return out;};
+ const B=row(f.back,yb,bd),F=row(f.front,yf,fd);
+ if(!f.front.length)g+=`<rect x="${x0}" y="${yf}" width="${len*sc}" height="${fd*sc}" fill="none" stroke="#1d2321" stroke-dasharray="4 6"/><text x="${W/2}" y="${yf+fd*sc/2}" text-anchor="middle" font-size="15" fill="#6b7570">${cur?'這一層前排空著（可以是挑空或屋頂平台）':'前排還沒有空間'}</text>`;
+ if(!f.back.length)g+=`<rect x="${x0}" y="${yb}" width="${len*sc}" height="${bd*sc}" fill="none" stroke="#1d2321" stroke-dasharray="4 6"/>`;
+ g+=B.map(o=>o.s).join('')+F.map(o=>o.s).join('');
+ g+=`<line x1="${x0}" y1="${ye}" x2="${xe}" y2="${ye}" stroke="#2f7fb8" stroke-width="7"/>`;
+ if(cur===0){const hit=[...F.map(o=>({...o,y:ye,dy:1})),...B.map(o=>({...o,y:yb,dy:-1}))].find(o=>o.n===st.door);
+  if(hit){const cx=hit.x+hit.w/2,y=hit.y,d=hit.dy;g+=`<rect x="${cx-16}" y="${y-4}" width="32" height="8" fill="#fffdf8"/><path d="M${cx} ${y+d*62} L${cx} ${y+d*14}" stroke="#c8702a" stroke-width="4" marker-end="url(#ar)"/><text x="${cx+10}" y="${y+d*48+5}" font-size="15" font-weight="700" fill="#c8702a">入口</text>`;}}
+ const lab=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" font-size="15" font-weight="700" text-anchor="${a}" fill="${ink}">${t}</text>`;
+ g+=lab(W/2,ye+86,`${st.face}・大窗戶看風景`)+lab(W/2,top-12,`${opp(st.face)}・背面`)+lab(x0-10,(yb+ye)/2,`${ccw(opp(st.face))}・左`,'end')+lab(xe+10,(yb+ye)/2,`右・${cw(opp(st.face))}`,'start');
+ const r=northRot()*Math.PI/180;
+ g+=`<g transform="translate(${W-40} 40)"><circle r="22" fill="#fffdf8" stroke="#1d2321" stroke-width="1.5"/><g transform="rotate(${northRot()})"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="#1d2321"/></g><text x="${Math.sin(r)*34}" y="${-Math.cos(r)*34+5}" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2321">N</text></g>`;
+ g+=`<text x="24" y="34" font-size="22" font-weight="900" fill="#1d2321">${multi()?FN[cur]+' ':''}方塊配置圖</text>`;
+ g+=`<g transform="translate(${x0} ${H-18})"><rect width="${sc*5}" height="6" fill="#1d2321"/><text y="-6" font-size="12" fill="#1d2321">0</text><text x="${sc*5}" y="-6" font-size="12" fill="#1d2321" text-anchor="middle">5 m</text></g>`;
+ $('#svg').innerHTML=`<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#e8d6bf"/><line x1="0" y1="0" x2="0" y2="10" stroke="#b58a5c" stroke-width="3"/></pattern><pattern id="stair" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#d6d1c8"/><line x1="0" y1="0" x2="9" y2="0" stroke="#6b665e" stroke-width="2"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c8702a"/></marker></defs><rect width="${W}" height="${H}" fill="#fffdf8" rx="8"/>${g}`;
+ $('#svg').style.color=ink;
+ $('#cap').textContent=`全長約 ${len.toFixed(1)} m，深約 ${fd+bd} m${multi()?`，共 ${st.floors.length} 層`:''}。斜紋是戶外空間，虛線框是空著的地方，藍色粗線是大窗戶${multi()?'，灰色條紋是樓梯':''}。`;
+}
+
+const ord=a=>a.map(r=>r.n).join('、')||'（空）';
+function rowsOf(f){return `前排由左到右：${ord(f.front)}；後排由左到右：${ord(f.back)}`}
+function rowsText(){
+ const head='從大窗戶那面（圖的下方）往房子看';
+ if(!multi())return `${head}，${rowsOf(st.floors[0])}`;
+ return `${head}：\n`+st.floors.map((f,i)=>`・${FN[i]}｜${rowsOf(f)}`).join('\n')+`\n每一層的樓梯都在同一個位置，上下對齊。`;
+}
+function sizes(){return uniq().map(n=>{const r=all().find(x=>x.n===n);return `${n}約 ${SZ[r.s].w} m 寬${info(n).o?'（戶外）':''}`}).join('、')}
+function orient(){const v=opp(st.face);return `大窗戶那面朝${st.face}，背面朝${v}，從大窗戶外面看，左邊是${ccw(v)}、右邊是${cw(v)}`}
+function northTxt(){return {'西':'指北針朝左','南':'指北針朝上','東':'指北針朝右','北':'指北針朝下'}[st.face]}
+const mats=()=>st.mats.length?st.mats.join('、'):'溫暖木頭、白色明亮';
+const doorSide=()=>st.floors[0].front.some(r=>r.n===st.door)?'的前方外牆（大窗戶那一側）':'的後方外牆';
+const flWord=()=>multi()?`共 ${st.floors.length} 層樓，`:'一層樓，';
+
+const STEPS=[
+{t:'方塊配置圖',s:'先排位置',
+ icon:`<rect x="4" y="8" width="20" height="16" fill="#e9c98f" stroke="currentColor" stroke-width="2"/><rect x="24" y="8" width="24" height="16" fill="#bcd3c4" stroke="currentColor" stroke-width="2"/><rect x="4" y="24" width="28" height="20" fill="#f0d9a8" stroke="currentColor" stroke-width="2"/><rect x="32" y="24" width="16" height="20" fill="#b9d2de" stroke="currentColor" stroke-width="2"/>`,
+ what:'<p>用<strong>一個色塊代表一個空間</strong>，像拼積木一樣排出誰在前、誰在後、誰在左右。還不用畫牆和門窗，只決定位置、大小和方位。</p><p>上面那張就是你的方塊配置圖。每一層都存成圖片（或截圖），下一步會用到。</p>',
+ p:()=>`這是我住宅的「方塊配置圖」，請先看懂再回答我，不要畫圖。
+${flWord()}${orient()}。
+${rowsText()}
+大門開在 1 樓的「${st.door}」。各空間大小：${sizes()}。
+請用三句話告訴我：①從入口走到每個空間，會不會經過別人的房間？②考慮方位和日照，哪個空間的位置可以更好？③有沒有建議左右或上下對調的地方，為什麼？`,
+ ck:['每個空間都有排進去嗎？','最想看風景的空間在前排嗎？','臥室、浴室這些需要安靜的地方在後排或樓上嗎？','東南西北標對了嗎？','（多層）每層的樓梯在同一個位置嗎？'],
+ fx:['把＿＿和＿＿左右對調','＿＿換到後排','＿＿搬到 2 樓']},
+{t:'牆線平面圖',s:'畫出牆門窗',
+ icon:`<rect x="5" y="8" width="42" height="36" fill="none" stroke="currentColor" stroke-width="4"/><line x1="26" y1="8" x2="26" y2="28" stroke="currentColor" stroke-width="3"/><line x1="5" y1="28" x2="38" y2="28" stroke="currentColor" stroke-width="3"/><line x1="12" y1="44" x2="40" y2="44" stroke="#2f7fb8" stroke-width="4"/><path d="M38 28 A9 9 0 0 1 47 37" fill="none" stroke="currentColor" stroke-width="1.5"/>`,
+ what:'<p>想像<strong>站在天花板往下看</strong>，只畫牆（粗黑線）、門（一個弧線）、窗（細藍線）。沒有家具、沒有顏色，像一張房子的地圖。</p><p>上傳你的方塊配置圖和第 2 欄的草圖，再貼下面的提示詞。多層樓要<strong>每層各畫一張</strong>。</p>',
+ p:()=>`請根據我上傳的方塊配置圖和建築草圖，畫出正上方俯視的 2D 平面圖，不要透視。${multi()?`共 ${st.floors.length} 層，請每一層各畫一張，從 1 樓開始，這次先畫 1 樓。`:''}
+${rowsText()}
+各空間大小：${sizes()}。
+方位：${orient()}；大窗戶在圖的下方，${northTxt()}。大門開在「${st.door}」${doorSide()}。戶外空間用虛線和木地板紋表示，不要畫成室內。
+只畫牆、門、窗；空間名稱用中文標示，加上尺寸線（公尺）、指北針和比例尺。黑白線稿、乾淨清楚。位置照方塊配置圖，不要自己改。`,
+ ck:['左右有沒有顛倒？跟方塊配置圖比一比','指北針的方向對嗎？','大門開在對的空間嗎？','每個房間都有門可以進去嗎？','（多層）樓梯上下對齊嗎？'],
+ fx:['左右顛倒了，請左右對調','指北針要朝＿＿','＿＿少了一扇門','現在畫 2 樓，樓梯位置跟 1 樓一樣']},
+{t:'家具配置圖',s:'放進家具',
+ icon:`<rect x="5" y="8" width="42" height="36" fill="#f4ebdd" stroke="currentColor" stroke-width="3"/><rect x="9" y="12" width="14" height="18" rx="2" fill="#bcd3c4" stroke="currentColor"/><rect x="29" y="30" width="15" height="6" rx="2" fill="#e9c98f" stroke="currentColor"/><circle cx="35" cy="18" r="5" fill="#fff" stroke="currentColor"/>`,
+ what:'<p>在牆線平面圖裡<strong>擺進床、沙發、桌子</strong>，而且照真實尺寸。這樣才知道空間夠不夠走、床放不放得下。</p><p>下面每個空間的家具都可以自己改，單位是公分。</p><div id="furEd"></div>',
+ p:()=>`請在這張平面圖上加入家具，牆、門、窗的位置都不要改。${multi()?'（每一層各做一張）':''}
+${st.floors.map((f,i)=>(multi()?`【${FN[i]}】\n`:'')+fl(f).map(r=>`・${r.n}：${fur(r.n)||'（自訂）'}`).join('\n')).join('\n')}
+家具旁標尺寸（cm），淡色木地板，俯視、乾淨清楚。走道至少留 90 cm 寬。`,
+ ck:['牆、門、窗有沒有被偷偷改掉？','床、沙發的大小合理嗎？（雙人床約 150×190）','開門會不會撞到家具？','走道走得過去嗎？'],
+ fx:['牆和門被改了，請照上一張平面圖','床太小了，請改成 150×190','＿＿擋住門了，請移開']},
+{t:'3D 等角透視',s:'變成娃娃屋',
+ icon:`<path d="M26 6 L48 18 L26 30 L4 18Z" fill="#f4ebdd" stroke="currentColor" stroke-width="2"/><path d="M4 18 L4 34 L26 46 L26 30Z" fill="#e9c98f" stroke="currentColor" stroke-width="2"/><path d="M48 18 L48 34 L26 46 L26 30Z" fill="#c79a6a" stroke="currentColor" stroke-width="2"/>`,
+ what:'<p>把家具配置圖<strong>拿掉屋頂、從斜上方看進去</strong>，像一個娃娃屋。牆只剩一半高，裡面的家具都看得到，又有立體感。多層樓可以做成「一層一層拆開疊起來」的爆炸圖。</p><p>這一步也會做出你的「材質色票」，後面每一欄都要沿用。</p>',
+ p:()=>`請用同一組尺寸，把家具配置圖轉成 3D 等角透視圖（isometric cutaway，像拿掉屋頂的娃娃屋）。
+${multi()?`共 ${st.floors.length} 層：請把每一層上下拆開、垂直對齊疊放（爆炸圖），1 樓在最下面，樓梯上下對齊。\n`:''}從大窗戶那一側（朝${st.face}）的右前方斜上俯看，拿掉屋頂，牆剖切到約 95 cm 高；位置和家具都照家具配置圖，不要改。
+${rowsText()}
+材質和顏色：${mats()}。在圖的旁邊做一組「材質色票」（4～6 個方塊，標上材質名稱），並畫一個小指北針。
+柔和自然光、乾淨背景。`,
+ ck:['跟家具配置圖是同一個配置嗎？','前排、後排有沒有跑掉？','轉了角度之後左右有沒有顛倒？','（多層）每層對齊、樓梯接得上嗎？','色票是你選的材質嗎？'],
+ fx:['配置跟家具圖不一樣，請照家具配置圖','左右顛倒了，請左右對調','樓梯要上下對齊','色票改成＿＿和＿＿']}
+];
+
+function renderTabs(){
+ $('#tabs').innerHTML=STEPS.map((s,i)=>`<button type="button" class="tab" role="tab" id="tab${i}" aria-selected="${i===tab}" data-tab="${i}"><svg viewBox="0 0 52 52" aria-hidden="true">${s.icon}</svg><span>${i+1}．${s.t}<i>${s.s}</i></span></button>`).join('');
+}
+function renderPanel(){
+ const s=STEPS[tab];
+ $('#panel').innerHTML=`<div class="what"><h2 style="margin-top:0">${tab+1}．${s.t}</h2>${s.what}
+ <h3>生成後檢查</h3><ul class="ck">${s.ck.map(c=>`<li>${c}</li>`).join('')}</ul>
+ <h3>畫錯了就這樣說（點一下加到提示詞後面）</h3><div class="fix">${s.fx.map(f=>`<button type="button" data-fx="${esc(f)}">${esc(f)}</button>`).join('')}</div></div>
+ <div><h3 style="margin-top:0">提示詞（可以再自己改）</h3><textarea id="pt" aria-label="提示詞"></textarea>
+ <div class="acts"><button class="btn" id="copy" type="button">複製提示詞</button><a class="btn alt" href="https://gemini.google.com/app" target="_blank" rel="noopener">打開 Gemini</a><a class="btn alt" href="https://chatgpt.com/" target="_blank" rel="noopener">打開 ChatGPT</a><span class="ok" id="msg"></span></div>
+ <p class="cap">記得在<strong>同一個對話</strong>裡貼，並附上前一張圖。一次只改一件事。</p></div>`;
+ $('#pt').value=s.p();
+ if(tab===2)$('#furEd').innerHTML=uniq().map(n=>`<label style="display:block;margin-top:8px;font-size:15px"><b>${esc(n)}</b><input data-fur="${esc(n)}" value="${esc(fur(n))}" style="display:block;width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;margin-top:4px"></label>`).join('');
+}
+function redraw(){renderControls();drawPlan();renderTabs();renderPanel();save()}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.face){st.face=d.face;redraw()}
+ else if(d.fl){setFloors(+d.fl);redraw()}
+ else if(d.cur!==undefined){cur=+d.cur;redraw()}
+ else if(d.add){L().front.push({n:d.add,s:'M'});redraw()}
+ else if(d.mat){st.mats=st.mats.includes(d.mat)?st.mats.filter(m=>m!==d.mat):[...st.mats,d.mat];redraw()}
+ else if(d.mv){const[k,i,dir]=d.mv.split(':');const a=L()[k],j=+i+ +dir;if(j>=0&&j<a.length){[a[i],a[j]]=[a[j],a[i]];redraw()}}
+ else if(d.sw){const[k,i]=d.sw.split(':');const r=L()[k].splice(+i,1)[0];L()[k==='front'?'back':'front'].push(r);redraw()}
+ else if(d.up){const[k,i,dir]=d.up.split(':');const r=L()[k].splice(+i,1)[0];cur+= +dir;L()[k].push(r);redraw()}
+ else if(d.rm){const[k,i]=d.rm.split(':');L()[k].splice(+i,1);redraw()}
+ else if(d.tab){tab=+d.tab;renderTabs();renderPanel();$('#tab'+tab).focus()}
+ else if(d.fx!==undefined){const t=$('#pt');t.value=t.value.replace(/\s*$/,'')+'\n修改：'+d.fx+'。其他都不要改。';t.focus()}
+ else if(b.id==='copy'){const t=$('#pt');const sel=()=>{t.select();$('#msg').textContent='請按 Ctrl+C 複製'};
+  if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>{$('#msg').textContent='已複製，去 AI 對話裡貼上'},sel);else sel()}
+ else if(b.id==='addBtn'){const v=$('#custom').value.trim();if(v&&!fl(L()).some(r=>r.n===v)){L().front.push({n:v,s:'M'});$('#custom').value='';redraw()}}
+ else if(b.id==='reset'){st=JSON.parse(JSON.stringify(SAMPLE));cur=0;redraw()}
+ else if(b.id==='saveImg'){saveImg()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.sz){const[k,i]=t.dataset.sz.split(':');L()[k][+i].s=t.value;redraw()}
+ else if(t.id==='door'){st.door=t.value;redraw()}
+ else if(t.dataset.fur){st.fur[t.dataset.fur]=t.value;save();if(tab===2)$('#pt').value=STEPS[2].p()}
+});
+$('#custom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addBtn').click()}});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#tabs')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){tab=(tab+(e.key==='ArrowRight'?1:3))%4;renderTabs();renderPanel();$('#tab'+tab).focus()}});
+
+function saveImg(){
+ let s=new XMLSerializer().serializeToString($('#svg'));
+ if(!s.includes('xmlns="http://www.w3.org/2000/svg"'))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+ s=s.replace(/font-size=/,'font-family="Noto Sans TC, sans-serif" font-size=');
+ const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=1600;c.height=1120;const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+  c.toBlob(b=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(multi()?FN[cur]:'')+'方塊配置圖.png';document.body.appendChild(a);a.click();a.remove();$('#saveMsg').textContent='如果沒有下載，請直接截圖'}catch(err){$('#saveMsg').textContent='這裡不能下載，請直接截圖'}},'image/png')};
+ img.onerror=()=>{$('#saveMsg').textContent='請直接截圖'};
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+}
+redraw();
+}
+</script>
+</body>
+</html>
