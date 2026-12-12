@@ -80,7 +80,7 @@ async function initViewer(){
   const geo=new T.SphereGeometry(10,60,40); geo.scale(-1,1,1);
   const mat=new T.MeshBasicMaterial(); const mesh=new T.Mesh(geo,mat); scene.add(mesh);
   const loader=new T.TextureLoader(); let lon=0,lat=0,drag=null;
-  let ticket=0;const load=i=>{const id=++ticket;lon=lat=0;loader.load('img/'+rooms[i][1]+'.jpg',tx=>{if(id!==ticket){tx.dispose();return}mat.map?.dispose();tx.colorSpace=T.SRGBColorSpace;mat.map=tx;mat.needsUpdate=true});[...tabs.children].forEach((b,j)=>b.classList.toggle('on',i==j))};
+  let ticket=0;const load=i=>{const id=++ticket;lon=180;lat=0;loader.load('img/'+rooms[i][1]+'.jpg',tx=>{if(id!==ticket){tx.dispose();return}mat.map?.dispose();tx.colorSpace=T.SRGBColorSpace;mat.map=tx;mat.needsUpdate=true});[...tabs.children].forEach((b,j)=>b.classList.toggle('on',i==j))};
   rooms.forEach((rm,i)=>{const b=document.createElement('button');b.textContent=rm[0];b.onclick=()=>load(i);tabs.appendChild(b)});
   const size=()=>{const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   new ResizeObserver(size).observe(box);size();
@@ -91,7 +91,7 @@ async function initViewer(){
   for(const type of ['pointercancel','lostpointercapture'])box.addEventListener(type,()=>drag=null);
   const controls=document.createElement('div');controls.className='row';box.after(controls);
   let auto=false;
-  for(const [label,action] of [['向左看',()=>lon-=30],['回正',()=>{lon=0;lat=0}],['向右看',()=>lon+=30],['自動旋轉',b=>{auto=!auto;b.textContent=auto?'停止旋轉':'自動旋轉'}]]){
+  for(const [label,action] of [['向左看',()=>lon-=30],['回正',()=>{lon=180;lat=0}],['向右看',()=>lon+=30],['自動旋轉',b=>{auto=!auto;b.textContent=auto?'停止旋轉':'自動旋轉'}]]){
     const b=document.createElement('button');b.className='btn ghost';b.textContent=label;b.onclick=()=>action(b);controls.append(b)
   }
   load(0);
