@@ -172,7 +172,7 @@
       </a>
 
       <nav class="hidden md:flex items-center gap-7 text-sm text-[#4A4640]">
-        <a href="#tour-section" class="hover:text-black transition-colors">360° 導覽</a>
+        <a href="#tour-section" class="hover:text-black transition-colors">3D 空間漫遊</a>
         <a href="#concept-section" class="hover:text-black transition-colors">設計理念</a>
         <a href="#process-section" class="hover:text-black transition-colors">設計過程</a>
         <a href="#video-section" class="hover:text-black transition-colors">形象影片</a>
@@ -237,7 +237,7 @@
       </div>
 
       <!-- Bottom 5-Room Switcher Dock -->
-      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-[96%] sm:w-auto max-w-4xl">
+      <div id="roomDock" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-[96%] sm:w-auto max-w-4xl">
         <div class="glass-panel rounded-full p-1.5 flex items-center justify-start sm:justify-center gap-1 overflow-x-auto">
           <button type="button" data-scene-btn="living" class="scene-pill px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition bg-[#C89B67] text-[#181715]">
             01 客廳＋閱讀區
@@ -359,7 +359,7 @@
         <div class="mt-8 pt-6 border-t border-black/10 flex flex-wrap items-center justify-between gap-3">
           <span id="archive-note" class="text-xs text-[#625E57]">對應 Padlet 第 1 欄任務說明</span>
           <button id="btn-jump-from-archive" type="button" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#9A744B] hover:text-[#181715] transition">
-            <span>前往 360° 實景體驗</span>
+            <span>前往 3D 空間漫遊</span>
             <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -540,7 +540,7 @@
             <span class="w-6 h-6 rounded-full bg-[#9A744B] text-white text-xs flex items-center justify-center">3</span>
             <span>放上 360 環景（Three.js）</span>
           </div>
-          <p class="text-[#57534C] mt-2">請 AI 用 Three.js 把 2:1 環景圖做成可以用滑鼠或手指拖曳轉動的 360 導覽，就像這個示範網站。提示詞可以說：「請用 Three.js 加一個 360 環景檢視器，載入這幾張 2:1 環景圖，用按鈕切換房間。」</p>
+          <p class="text-[#57534C] mt-2">請 AI 用 Three.js 把 2:1 環景圖做成可以用滑鼠或手指拖曳轉動的 360 導覽，並另依平面圖建立可行走的 3D 模型。提示詞可以說：「請用 Three.js 加一個 360 環景檢視器，載入這幾張 2:1 環景圖，用按鈕切換房間。」</p>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-black/10">
           <div class="font-semibold text-[#181715] flex items-center gap-2">
@@ -777,6 +777,147 @@
         return new THREE.Vector3(x, y, z);
       }
 
+      let walk;
+      function buildWalk(){
+        const T=THREE, world=new T.Scene(), eye=new T.PerspectiveCamera(72,1,.04,150);
+        world.background=new T.Color(0xe3ece9);
+        world.fog=new T.FogExp2(0xe3ece9,.024);
+        world.add(new T.HemisphereLight(0xfff8eb,0xe2c7ad,.93));
+        const sun=new T.DirectionalLight(0xfff1dc,.62);
+        sun.position.set(-4,7,4); world.add(sun);
+        const blocks=[], cube=new T.BoxGeometry(), oak=0xb8895e, linen=0xeee3ce, dark=0x353936, plaster=0xd6d1c7;
+        // Coordinates follow the plan thumbnail. Twenty units approximate one metre.
+        function box(x,z,w,d,h,c,y=0,solid=true){
+          const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:c}));
+          m.scale.set(w/20,h,d/20);m.position.set(x/20,y+h/2,z/20);world.add(m);
+          if(solid) blocks.push([x-w/2-5,x+w/2+5,z-d/2-5,z+d/2+5]);
+          return m;
+        }
+        for(let i=0;i<33;i++)box(207,62+i*4,346,3.98,.1,[0xd1b598,0xceb093,0xd7ba99][i%3],-.1,false);
+        box(239,126,278,134,.15,plaster,3,false);
+        for(const a of [[239,60,278,3],[377,125,3,130],[101,95,3,70],[132,86,3,52],[200,86,3,52],[288,86,3,52],[172,112,56,3],[252,112,72,3],[141,132,80,3],[246,132,86,3],[101,186,3,9],[355,169,3,42]])box(...a,3,plaster);
+        for(let x=101;x<380;x+=23)box(x,190,1,1,3,dark);
+        box(239,190,278,2,.12,dark,0,false);
+        for(const a of [[36,126,1,132],[68,61,65,1],[68,190,65,1]])box(...a,.06,dark,1,false);
+        for(let z=62;z<191;z+=16)box(36,z,1,1,1,dark);
+        for(let i=0;i<3;i++){
+          for(let j=0;j<44;j++){
+            const g=new T.Mesh(new T.ConeGeometry(8+i*4,8+5*Math.sin(j*72+i),9),new T.MeshLambertMaterial({color:[0x617c68,0x71918a,0x8fa4a1][i]}));
+            g.position.set(10+Math.cos(j*.143)*(24+i*15),-3+i*1.3,6+Math.sin(j*.143)*(24+i*15));world.add(g);
+          }
+        }
+        box(220,130,1900,1800,.2,0x66806a,-5,false);
+        function table(x,z,w,d){
+          box(x,z,w,d,.09,oak,.72);
+          for(let a of [-1,1])for(let b of [-1,1])box(x+a*(w/2-2),z+b*(d/2-2),1,1,.72,dark,0,false);
+        }
+        function seat(x,z,w,c){
+          box(x,z,w,14,.37,c);box(x,z+6,w,3,.56,c,.34);
+          for(let a of [-1,1])box(x+a*(w/2-1),z,2,14,.26,c,.36);
+        }
+        box(153,165,66,39,.015,0x9e9986,0,false);
+        seat(150,178,43,linen);seat(177,159,13,0x74816c);
+        box(150,158,21,10,.4,oak);
+        box(141,134,40,1,.98,dark,.78,false);
+        seat(210,175,15,oak);seat(251,175,15,oak);table(230,178,18,9);
+        box(181,85,34,29,.38,oak);box(181,85,34,29,.22,linen,.38);
+        box(175,85,20,29,.06,0x839688,.6);box(194,85,7,23,.13,0xffffff,.6);
+        // Framed landscape above the studio desk
+        box(244,62,34,1,1.05,dark,1.15,false);
+        box(244,62.6,32,.3,.95,0xb8d0ce,1.2,false);
+        box(244,62.9,32,.3,.36,0x54756c,1.2,false);
+        box(252,63,4,.4,.2,0xffcf8b,1.79,false);
+        table(244,69,38,14);seat(245,87,13,0x738575);
+        table(333,99,33,17);seat(332,116,14,linen);
+        box(333,68,76,13,.9,oak);box(333,68,76,14,.08,linen,.9);
+        box(369,94,13,40,.92,oak);
+        for(let x of [322,343]){
+          box(x,99,.4,.4,.9,dark,2.1,false);
+          box(x,99,7,7,.18,oak,1.94,false);
+          box(x,99,6,6,.03,0xffedac,1.91,false);
+        }
+        for(let i=0;i<5;i++){
+          box(246,135,84,5,.05,oak,.28+i*.44);
+          for(let j=0;j<24;j++)if(j%7!==i)box(207+j*3.3,135,2.6,4,.22+.05*((j+i)%4),[linen,dark,0x9b7054,0x79857b][(j+i)%4],.33+i*.44,false);
+        }
+        const starts={living:[299,151,1.72],terrace:[70,154,1.8],courtyard:[304,128,-.62],bedroom:[147,99,-1],studio:[216,101,-.68]};
+        const ui=document.createElement('div');
+        ui.id='walkUI';
+        ui.innerHTML=`<style>
+        #pano-stage.walking>:not(#walkUI,#pano-canvas-wrap,#roomDock){display:none!important}
+        #walkUI{position:absolute;inset:0;pointer-events:none;color:white;z-index:25;font-size:13px}
+        #walkUI button,#walkInfo{pointer-events:auto;background:#18201eee;border:1px solid #ffffff40;border-radius:24px;padding:10px 15px}
+        #walkInfo{position:absolute;top:14px;left:14px;border-radius:14px;pointer-events:none}
+        #walkUI button:active{background:#946735}
+        #steps{position:absolute;bottom:81px;left:18px;display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+        #steps button{height:46px;padding:0;font-size:21px}
+        #walkMap{position:absolute;right:16px;bottom:82px;width:min(26%,275px);border-radius:10px;overflow:hidden;background:white}
+        #walkMap img{display:block;width:100%}
+        #walkPin{position:absolute;color:#b04018;font-size:19px;line-height:1;text-shadow:0 0 3px white}
+        #modeBtn{position:absolute;right:14px;top:14px}
+        #pano-stage:not(.walking) #modeBtn{top:auto;bottom:82px;left:16px;right:auto}
+        #pano-stage:not(.walking) #walkOnly{display:none}
+        @media(max-width:650px){#walkMap{width:39%}#walkInfo small{display:none}#walkInfo{max-width:58%}}
+        </style><button id="modeBtn">看 360° 環景</button><div id="walkOnly">
+        <div id="walkInfo"><b></b><br>拖曳轉向 · 按住箭頭移動<small> · WASD 行走 · ← → 轉向</small></div>
+        <div id="steps"><button style="grid-column:2" data-k="KeyW" aria-label="前進">↑</button><button id="homeView" aria-label="回客廳">⌂</button><button data-k="KeyA" aria-label="左移">←</button><button data-k="KeyS" aria-label="後退">↓</button><button data-k="KeyD" aria-label="右移">→</button></div>
+        <div id="walkMap"><img alt="即時位置"><span id="walkPin">▲</span></div></div>`;
+        stageEl.append(ui);
+        ui.querySelector('img').src=document.querySelector('#minimap-panel img').src;
+        const pin=ui.querySelector('span'),mode=ui.querySelector('#modeBtn'),keys=new Set();
+        let x,z,yaw,pitch,drag,last=0,room,visible=true;
+        const api={active:true,jump,frame};
+        function jump(k){[x,z,yaw]=starts[k];pitch=-.12;keys.clear();locate()}
+        function locate(){
+          const k=x<101?'terrace':z<112&&x<200?'bedroom':z<112&&x<288?'studio':x>288&&z<146?'courtyard':'living';
+          if(room!==k){room=currentSceneKey=k;updateRoomPills();ui.querySelector('b').textContent='3D 漫遊｜'+SCENES[k].title}
+          pin.style.left=x/4.6+'%';pin.style.top=z/2.59+'%';pin.style.transform='translate(-50%,-50%) rotate('+(-yaw)+'rad)';
+        }
+        function clear(){keys.clear();drag=null}
+        mode.onclick=()=>{
+          clear();api.active=!api.active;stageEl.classList.toggle('walking',api.active);
+          mode.textContent=api.active?'看 360° 環景':'回 3D 漫遊';
+          if(api.active){if(room!==currentSceneKey)jump(currentSceneKey);else locate()}
+          else loadScene(room,false);
+        };
+        ui.querySelector('#homeView').onclick=()=>jump('living');
+        for(const b of ui.querySelectorAll('[data-k]')){
+          b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};
+          b.onlostpointercapture=()=>keys.delete(b.dataset.k);
+        }
+        const canvas=renderer.domElement;
+        canvas.onpointerdown=e=>{if(api.active&&!drag){canvas.setPointerCapture(e.pointerId);drag=e}};
+        canvas.onpointermove=e=>{
+          if(drag&&drag.pointerId===e.pointerId){
+            yaw-=(e.clientX-drag.clientX)*.005;
+            pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.clientY)*.005,-1,1);drag=e;
+          }
+        };
+        canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null};
+        new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)clear()}).observe(stageEl);
+        window.addEventListener('blur',clear);
+        window.addEventListener('keydown',e=>{
+          if(api.active&&visible&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(e.code)&&guideModal.classList.contains('hidden')&&lightboxModal.classList.contains('hidden')){
+            e.preventDefault();keys.add(e.code)
+          }
+        });
+        window.addEventListener('keyup',e=>keys.delete(e.code));
+        function free(a,b){return a>41&&a<370&&b>66&&b<184&&!blocks.some(([l,r,t,u])=>a>l&&a<r&&b>t&&b<u)}
+        function frame(){
+          const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+          if(!visible)return;
+          const has=k=>+keys.has(k);
+          yaw+=(has('ArrowLeft')-has('ArrowRight'))*dt*1.65;
+          const f=(has('KeyW')||has('ArrowUp'))-(has('KeyS')||has('ArrowDown')),r=has('KeyD')-has('KeyA');
+          const v=dt*38/Math.max(1,Math.hypot(f,r)),c=Math.cos(yaw),s=Math.sin(yaw);
+          const a=x+v*(r*c-f*s),b=z-v*(f*c+r*s);
+          if(free(a,z))x=a;if(free(x,b))z=b;
+          locate();eye.position.set(x/20,1.55,z/20);eye.rotation.set(pitch,yaw,0,'YXZ');
+          eye.aspect=camera.aspect;eye.updateProjectionMatrix();renderer.render(world,eye);
+        }
+        stageEl.classList.add('walking');jump('living');return api;
+      }
+
       function initThree() {
         const w = stageEl.clientWidth || 960;
         const h = stageEl.clientHeight || 560;
@@ -803,17 +944,19 @@
           textureCache[key] = tex;
         });
 
-        loadScene('living', false);
+        loadScene('living', false); walk=buildWalk();
         bindPanoEvents();
         animate();
       }
 
       function loadScene(key, withTransition) {
         if (!SCENES[key]) return;
+        if(walk?.active){walk.jump(key);return}
         currentSceneKey = key;
         const cfg = SCENES[key];
 
         const applyScene = () => {
+          if(walk?.active || currentSceneKey!==key){canvasWrap.classList.remove('is-transitioning');return}
           sphereMesh.material.map = textureCache[key] || textureLoader.load(cfg.texture);
           sphereMesh.material.needsUpdate = true;
           lon = cfg.initLon;
@@ -935,6 +1078,7 @@
 
       function animate() {
         animFrameId = requestAnimationFrame(animate);
+        if(walk?.active)return walk.frame();
         if (autoRotate && !isUserInteracting) {
           targetLon += 0.05;
         }
@@ -969,13 +1113,14 @@
         const onUp = () => { isUserInteracting = false; };
 
         stageEl.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button') || e.target.closest('#minimap-panel')) return;
+          if (walk?.active || e.target.closest('button') || e.target.closest('#minimap-panel')) return;
           onDown(e.clientX, e.clientY);
         });
         window.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
         window.addEventListener('pointerup', onUp);
 
         stageEl.addEventListener('wheel', (e) => {
+          if(walk?.active)return;
           e.preventDefault();
           targetFov = Math.max(42, Math.min(95, targetFov + e.deltaY * 0.04));
         }, { passive: false });
