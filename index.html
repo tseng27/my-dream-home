@@ -6,10 +6,50 @@
 <title>我理想中的家｜115-1 310 藝術生活 課程資源網</title>
 <meta name="description" content="《我理想中的家》課程資源：11 個步驟的任務、提示詞、示範與檢查清單，學生自學、老師備課都能用。">
 <link rel="stylesheet" href="site.css">
+<style>
+:root{--ink:#192d29;--paper:#fafbf9;--muted:#56655f;--accent:#235c50;--accent2:#19483f;--line:#dae1db;--card:white;--r:6px}
+.top{padding:14px max(5vw,calc((100vw - 1180px)/2));background:#fafbf9ef;backdrop-filter:blur(15px)}
+.logo{background:transparent;color:var(--ink);border-radius:0}
+nav a,nav a.on,nav a:hover{background:none;color:var(--ink);border-radius:0;border-bottom:2px solid transparent}
+nav a.on,nav a:hover{border-color:var(--accent)}
+main{max-width:1220px;padding-top:38px}
+.hero{grid-template-columns:45fr 55fr;gap:4vw;margin:0 0 34px}
+.hero h1{font-size:clamp(32px,4vw,58px);letter-spacing:-.045em;line-height:1.32;font-weight:600;margin:15px 0}
+.hero p{max-width:25em;margin-bottom:24px}
+.eyebrow,.card .num,.step-head .k{font:600 12px/1.6 system-ui;letter-spacing:.12em;color:var(--accent)}
+figure{margin:0;min-width:0}.hero figure img{aspect-ratio:1.7;object-fit:contain;background:#eff1ed;cursor:zoom-in}
+figcaption,.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+figcaption span,.filters h2{margin:0 auto 0 0}
+figcaption span{font-size:13px;color:var(--muted)}
+.filters{margin:35px 0 18px}.filters h2{font-size:22px}
+.filters button,figcaption button{padding:9px 13px;border:1px solid var(--line);color:var(--ink);background:none;font:inherit;font-size:14px;cursor:pointer;border-radius:4px}
+button[aria-pressed=true],figcaption button:hover,.filters button:hover{background:var(--ink);color:white}
+.btn{border-radius:4px;padding:11px 19px}
+.btn:hover{background:var(--ink);color:white;transform:translateY(-2px)}
+.progress{padding:20px 24px;background:#edf2ed;border:0}.bar{height:4px;margin:10px 0;background:#d7e1da}
+.bar i{transform-origin:left;animation:grow .65s ease-out}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{padding:24px;gap:12px;min-height:160px}.card h3{font-size:19px;line-height:1.45}
+.card:hover{transform:none;box-shadow:none}a.card:after{content:'↗';position:absolute;right:21px;top:17px;font-size:19px;color:var(--accent);transition:transform .25s}
+.card .done{right:55px;top:18px;padding:2px 9px}.card[hidden]{display:none}
+a.card:hover,a.card:focus-visible{transform:translateY(-4px);border-color:#91afa0;box-shadow:0 12px 28px #15392c0d}
+a.card:hover:after{transform:translate(3px,-3px)}
+a,button,.checks label{transition:all .22s ease}
+:focus-visible{outline:3px solid #b8762a;outline-offset:4px}
+main:has(.step-head){max-width:940px}.step-head .ic{display:none}.box{padding:clamp(16px,3vw,32px)}
+.checks label:has(:checked){background:#e4f1e9;color:#164839}
+.foot{background:#eef2ed}.foot a{text-underline-offset:4px}
+#app>section,.step-head,.grid,.fadeIn{animation:arrive .38s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(7px)}}@keyframes grow{from{transform:scaleX(0)}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.hero,.grid{grid-template-columns:1fr}.top{padding:10px 14px;gap:5px}.hero{gap:20px}.card{min-height:0;padding:20px}.filters h2{width:100%}main{padding-top:22px}.hero h1{font-size:clamp(30px,8vw,42px)}.filters button,figcaption button{padding:9px}.progress{padding:15px}.row .btn{padding:10px 13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.filters,figcaption button{display:none}}
+</style>
 </head>
 <body>
 <header class="top">
-  <a href="#/" class="brand"><span class="logo">家</span><span><b>我理想中的家</b><small data-cfg="{term} {cls} {subject}">115-1 310 藝術生活</small></span></a>
+  <a href="#/" class="brand"><span class="logo"><svg aria-hidden="true" width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 30V14L18 4l15 10v16H3ZM12 30V16l12-8M24 30V19h-6v11"/></svg></span><span><b>我理想中的家</b><small data-cfg="{term} {cls} {subject}">115-1 310 藝術生活</small></span></a>
   <nav><a href="#/">步驟總覽</a><a href="#/tools">工具與示範</a></nav>
 </header>
 <main id="app"></main>
@@ -20,5 +60,33 @@
 <script src="config.js"></script>
 <script src="steps.js"></script>
 <script src="app.js"></script>
+<script>
+(()=>{
+const root=document.querySelector('#app');
+function enhance(){
+const hero=root.querySelector('.hero'),head=root.querySelector('.step-head');
+root.querySelectorAll('h2,h3').forEach(el=>{if(el.firstChild?.nodeType===3)el.firstChild.textContent=el.firstChild.textContent.replace(/^[^\p{L}\p{N}]+/u,'')});
+if(head)document.querySelector('nav a').classList.add('on');
+if(!hero)return;
+hero.firstElementChild.insertAdjacentHTML('afterbegin','<span class="eyebrow">ART &amp; LIFE　/　住宅設計</span>');
+hero.querySelector('p').textContent='先想想你每天最喜歡待的角落。從一張草圖開始，選擇光線、材料與色彩，設計你想住的家。';
+const start=hero.querySelector('.btn'),all=[...root.querySelectorAll('.progress + .grid a.card')],next=all.find(x=>!x.querySelector('.done'));
+if(next&&next!==all[0]){start.href=next.href;start.textContent='繼續第 '+all.indexOf(next)+' 步 →'}
+hero.querySelector('.ghost').textContent='看山嵐靜居 ↗';
+const image=hero.querySelector('img'),fig=document.createElement('figure');
+image.replaceWith(fig);fig.append(image);
+fig.insertAdjacentHTML('beforeend','<figcaption><span>山嵐靜居 · 設計歷程</span></figcaption>');
+const cap=fig.lastChild;
+function group(parent,names,active,action){
+const buttons=names.map((name,i)=>{const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(i===active));b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));action(i)};parent.append(b);return b})}
+image.dataset.zoom='';image.tabIndex=0;image.setAttribute('role','button');image.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();image.click()}};
+group(cap,['草圖','平面','室內'],2,i=>{image.src='img/'+['02_sketch','03_plan','03_interiors'][i]+'.jpg';image.alt='山嵐靜居'+['建築概念草圖','住宅平面圖','室內空間'][i]+'，點一下放大';image.classList.remove('fadeIn');void image.offsetWidth;image.classList.add('fadeIn')});
+const filters=document.createElement('div');filters.className='filters';filters.innerHTML='<h2 aria-live="polite">學習步驟</h2>';all[0].parentElement.before(filters);
+group(filters,['全部','未完成','已完成'],0,i=>{let count=0;all.forEach(a=>{a.hidden=i>0&&!!a.querySelector('.done')!==(i===2);if(!a.hidden)count++});filters.firstChild.textContent=count?'學習步驟 · '+count:i===1?'全部完成了':'尚無已完成的步驟'});
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.zoom').style.display='none'});
+addEventListener('hashchange',enhance);enhance();
+})();
+</script>
 </body>
 </html>
