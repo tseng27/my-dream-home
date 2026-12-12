@@ -66,7 +66,7 @@ function tools(){
    <a class="card" href="tools/layout.html"><span class="num">第 3 步（挑戰）</span><h3>📐 空間配置小幫手</h3><p>點選方位、樓層、房間，自動畫方塊配置圖並產生提示詞。</p></a>
    <a class="card" href="${GUIDE}" target="_blank" rel="noopener"><span class="num">第 2、3 步</span><h3>🔎 雙語設計圖鑑</h3><p>比較建築外觀與室內風格，整理選擇給 AI。</p></a>
    <a class="card" href="${SITE.portfolio}" target="_blank" rel="noopener"><span class="num">第 10 步</span><h3>📁 學習成果檔案</h3><p>填完五個部分，下載 PDF 繳交。</p></a>
-   <a class="card" href="${PADLET}" target="_blank" rel="noopener"><span class="num">繳交</span><h3>📌 班級 Padlet</h3><p>每一欄交一則，標題「310-座號」。</p></a>
+   <a class="card" href="https://padlet.com/tseng271/remake-link/WZ3GbDePK1q1zL0p" target="_blank" rel="noopener"><span class="num">給老師</span><h3>📌 Padlet 模板</h3><p>一鍵複製 11 欄課程 Padlet（任務＋示範，不含學生作品）。先登入自己的 Padlet 再點。</p></a>
   </div>`;app.innerHTML=F(app.innerHTML);
 }
 let three=null;
