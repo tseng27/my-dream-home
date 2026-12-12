@@ -9,14 +9,15 @@
 </head>
 <body>
 <header class="top">
-  <a href="#/" class="brand"><span class="logo">家</span><span><b>我理想中的家</b><small>115-1 310 藝術生活</small></span></a>
-  <nav><a href="#/">步驟總覽</a><a href="#/tools">工具與示範</a><a href="teacher.html">老師專區</a></nav>
+  <a href="#/" class="brand"><span class="logo">家</span><span><b>我理想中的家</b><small data-cfg="{term} {cls} {subject}">115-1 310 藝術生活</small></span></a>
+  <nav><a href="#/">步驟總覽</a><a href="#/tools">工具與示範</a><a href="teacher.html">老師專區</a><a href="template/">給老師複製</a></nav>
 </header>
 <main id="app"></main>
 <footer class="foot">
-  <p>115-1 310 藝術生活《我理想中的家》｜指導教師 曾國正｜示範作品「山嵐靜居」只供參考做法，請做你自己的設計。</p>
+  <p><span data-cfg="{term} {cls} {subject}《我理想中的家》｜指導教師 {teacher}">115-1 310 藝術生活《我理想中的家》｜指導教師 曾國正</span>｜示範作品「山嵐靜居」只供參考做法，請做你自己的設計。</p>
   <p><a id="padletLink" target="_blank" rel="noopener">班級 Padlet</a>｜繳交仍在 Padlet，本網站不會自動交作業。</p>
 </footer>
+<script src="config.js"></script>
 <script src="steps.js"></script>
 <script src="app.js"></script>
 </body>

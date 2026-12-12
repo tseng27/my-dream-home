@@ -5,13 +5,13 @@
 <style>table{width:100%;border-collapse:collapse;font-size:.92rem;background:var(--card)}th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}th{background:#ece4d3}.wrap{overflow-x:auto}</style></head>
 <body>
 <header class="top"><a href="index.html#/" class="brand"><span class="logo">家</span><span><b>我理想中的家</b><small>老師專區</small></span></a>
-<nav><a href="index.html#/">步驟總覽</a><a href="index.html#/tools">工具與示範</a><a href="teacher.html" class="on">老師專區</a></nav></header>
+<nav><a href="index.html#/">步驟總覽</a><a href="index.html#/tools">工具與示範</a><a href="teacher.html" class="on">老師專區</a><a href="template/">給老師複製</a></nav></header>
 <main>
 <h1>老師專區</h1>
 <p class="note">給要使用這套課程的老師：課程架構、每一步的評量重點、AI 常見錯誤和課前準備。這一頁沒有學生個資，也沒有解答，學生看到也沒關係；學生作品一律在 Padlet。</p>
 
 <div class="box"><h2>🧭 課程設計重點</h2><ul>
-<li><b>單元</b>：藝術生活《我理想中的家》——從生活想像到住宅建築設計（三年級，115-1）。</li>
+<li><b>單元</b>：<span data-cfg="{subject}《我理想中的家》——從生活想像到住宅建築設計（{grade}，{term}）">藝術生活《我理想中的家》</span>。</li>
 <li><b>主軸</b>：學生做決定、AI 協助製圖。每一步都要求學生「說出理由」和「檢查 AI 的錯」，不是比誰的圖漂亮。</li>
 <li><b>一條連續的線</b>：第 2 步開始在同一個 AI 對話裡做，前一步的圖就是下一步的參考圖。第 3、4 步用同一個房間。第 6 步的渲染圖會用在第 7 步海報、第 8 步影片。</li>
 <li><b>工具</b>：學生用 Gemini 或 ChatGPT；老師示範圖用 Google Flow 和 Gemini 製作。</li>
@@ -34,7 +34,7 @@
 
 <div class="box"><h2>🧰 課前準備</h2><ul>
 <li>確認學生能登入 Gemini 或 ChatGPT（學校帳號可用的功能不同，生圖、影片、Canvas 請先試一次）。</li>
-<li>Padlet 每一欄置頂「📌 任務」，下面放「✏️ 示範」「🔰 新手引導」。學生標題寫「310-座號」，不寫姓名；匿名帳號只能靠座號辨認。</li>
+<li>Padlet 每一欄置頂「📌 任務」，下面放「✏️ 示範」「🔰 新手引導」。學生標題寫「<span data-cfg="{cls}-座號">310-座號</span>」，不寫姓名；匿名帳號只能靠座號辨認。</li>
 <li>Google Flow 每天免費 50 點：生圖（Nano Banana）0 點，Veo 3.1 Lite 影片每段 8 秒 10 點。示範影片用了 40 點。</li>
 <li>第 9 步要用 GitHub 發布網站，學生需要自己的 GitHub 帳號。</li>
 </ul></div>
@@ -50,11 +50,12 @@
 <li>提醒學生：上傳到 AI 的照片不要有臉、地址或個資；第 8 步的導覽人物用 AI 虛構的人，不用真人照片。</li></ul></div>
 
 <div class="box"><h2>🔗 資源</h2><ul>
-<li><a href="https://padlet.com/tseng271/115-1-310-s0244dlihulbqt7ikjj1" target="_blank" rel="noopener">115-1 310 班 Padlet</a></li>
-<li><a href="demo/">示範網站：山嵐靜居 360 互動展間</a>（舊版保留在 <a href="demo/index_v1.html">demo/index_v1.html</a>）</li>
+<li><a id="padletT" target="_blank" rel="noopener">班級 Padlet</a></li>
+<li><a href="demo/">示範網站：山嵐靜居 360 互動展間</a></li>
 <li><a href="tools/flow-video/">Flow 空間介紹影片 16 步教學</a>｜<a href="tools/layout.html">空間配置小幫手</a></li>
-<li><a href="https://tseng27.github.io/edu-home-design/" target="_blank" rel="noopener">雙語設計圖鑑</a>｜<a href="https://tseng27.github.io/ai-teaching-observatory/portfolio-worksheet/" target="_blank" rel="noopener">學習成果檔案製作網站</a></li>
+<li><a id="guideT" target="_blank" rel="noopener">雙語設計圖鑑</a>｜<a id="portT" target="_blank" rel="noopener">學習成果檔案製作網站</a></li>
 </ul></div>
 </main>
-<footer class="foot"><p>115-1 310 藝術生活《我理想中的家》｜指導教師 曾國正</p></footer>
+<footer class="foot"><p data-cfg="{term} {cls} {subject}《我理想中的家》｜指導教師 {teacher}">115-1 310 藝術生活《我理想中的家》</p></footer>
+<script src="config.js"></script><script>document.querySelectorAll("[data-cfg]").forEach(e=>e.textContent=e.dataset.cfg.replace(/\{(\w+)\}/g,(m,k)=>SITE[k]||""));padletT.href=SITE.padlet;guideT.href=SITE.guide;portT.href=SITE.portfolio;</script>
 </body></html>

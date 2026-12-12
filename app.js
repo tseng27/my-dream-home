@@ -3,6 +3,9 @@ const KEY='dreamhome-course-v1';
 const st=JSON.parse(localStorage.getItem(KEY)||'{}');
 const save=()=>localStorage.setItem(KEY,JSON.stringify(st));
 const app=document.getElementById('app');
+const F=x=>String(x).split('310').join(SITE.cls);
+document.title=`我理想中的家｜${SITE.term} ${SITE.cls} ${SITE.subject} 課程資源網`;
+document.querySelectorAll('[data-cfg]').forEach(e=>e.textContent=e.dataset.cfg.replace(/\{(\w+)\}/g,(m,k)=>SITE[k]||''));
 document.getElementById('padletLink').href=PADLET;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=t=>{let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1600)};
@@ -25,7 +28,7 @@ function home(){
    <div class="card"><h3>💬 同一個對話</h3><p>第 2 步開始都在同一個 AI 對話裡做，AI 才會記得你的房子。</p></div>
    <div class="card"><h3>🔍 一定會畫錯</h3><p>AI 常把左右畫反、多畫陽台。每次都拿平面圖對照，錯了就一條一條請它改。</p></div>
    <div class="card"><h3>✍️ 你決定、你來寫</h3><p>設計是你的。只貼你下的提示詞，不要貼 AI 的長篇回覆。</p></div>
-  </div>`;
+  </div>`;app.innerHTML=F(app.innerHTML);
 }
 function promptBox(p,i){return `<div class="prompt"><div class="lab"><span>${esc(p.label)}</span><button class="btn small" data-copy="${i}">複製</button></div><pre>${esc(p.text)}</pre></div>`}
 function imgTag(src,alt){return `<img src="${src}" alt="${esc(alt)}" loading="lazy" data-zoom onerror="this.outerHTML='<div class=imgfail>圖片暫時無法顯示，請到 <a href=${PADLET} target=_blank>班級 Padlet</a> 這一欄查看。</div>'">`}
@@ -39,7 +42,7 @@ function step(n){
   if(s.prompts)h+=`<div class="box"><h2>🤖 提示詞（按「複製」貼給 Gemini 或 ChatGPT，再把＿＿填好）</h2>${s.prompts.map(promptBox).join('')}
    <div class="row"><a class="btn small ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">開啟 Gemini</a><a class="btn small ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">開啟 ChatGPT</a></div></div>`;
   if(s.qa)h+=`<div class="box"><h2>🔰 AI 會這樣一題一題問你（示範的回答）</h2><ul class="qa">${s.qa.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`;
-  if(s.viewer)h+=`<div class="box"><h2>🌐 試試看：示範的 360 環景（拖曳轉動）</h2><div class="vtabs" id="vtabs"></div><div class="viewer" id="viewer"></div><p class="note">⚠️ 客廳這張就是「左右畫反」的例子：面向落地窗，平台應該在右邊。轉轉看你能不能找到。</p></div>`;
+  if(s.viewer)h+=`<div class="box"><h2>🌐 試試看：示範的 360 環景（拖曳轉動）</h2><div class="vtabs" id="vtabs"></div><div class="viewer" id="viewer"></div><p class="note">面向落地窗時，平台在右手邊、廚房和玄關在左手邊，跟平面圖一致。AI 原本把客廳和平台這兩張畫成左右相反，已經修正；Padlet 第 4 欄留著畫反的原圖可以對照。</p></div>`;
   if(s.demo)h+=`<div class="box"><h2>✏️ 老師示範｜山嵐靜居</h2><div class="demo"><div>${imgTag(s.demo.img,s.title+' 示範')}${s.demo.img2?'<div style="height:10px"></div>'+imgTag(s.demo.img2,s.title+' 示範 2'):''}</div><div><span class="tag">只參考做法，不要照抄</span><p>${s.demo.text}</p></div></div></div>`;
   if(s.upload||s.check)h+=`<div class="box checks"><h2>📤 交到 Padlet 第 ${s.n} 欄（標題「310-座號」）</h2>
    ${(s.upload||[]).map((t,i)=>`<label><input type="checkbox" data-k="${n}-u${i}" ${st[n+'-u'+i]?'checked':''}><span>${t}</span></label>`).join('')}
@@ -49,7 +52,7 @@ function step(n){
   if(s.links)h+=`<div class="box"><h2>🔗 相關連結</h2><ul>${s.links.map(l=>`<li><a href="${l.u}" ${/^http/.test(l.u)?'target="_blank" rel="noopener"':''}>${esc(l.t)}</a></li>`).join('')}</ul></div>`;
   h+=`<div class="row"><button class="btn" id="doneBtn">${isDone(n)?'✔ 已完成這一步（再按一次取消）':'我完成這一步了'}</button></div>
   <div class="pager">${prev?`<a class="btn ghost" href="#/step/${prev.n}">← ${prev.n}. ${esc(prev.title)}</a>`:'<span></span>'}${next?`<a class="btn ghost" href="#/step/${next.n}">${next.n}. ${esc(next.title)} →</a>`:''}</div>`;
-  app.innerHTML=h;
+  app.innerHTML=F(h);
   app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const t=s.prompts[+b.dataset.copy].text;try{await navigator.clipboard.writeText(t);toast('已複製，貼到 AI 對話框')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('已複製')}});
   app.querySelectorAll('[data-k]').forEach(c=>c.onchange=()=>{st[c.dataset.k]=c.checked;save()});
   document.getElementById('doneBtn').onclick=()=>{st['done'+n]=!isDone(n);save();step(n);toast(isDone(n)?'太好了！':'已取消')};
@@ -62,9 +65,9 @@ function tools(){
    <a class="card" href="tools/flow-video/"><span class="num">第 8 步</span><h3>🎬 Flow 空間介紹影片教學</h3><p>16 步截圖，50 點以內做完 36 秒影片。</p></a>
    <a class="card" href="tools/layout.html"><span class="num">第 3 步（挑戰）</span><h3>📐 空間配置小幫手</h3><p>點選方位、樓層、房間，自動畫方塊配置圖並產生提示詞。</p></a>
    <a class="card" href="${GUIDE}" target="_blank" rel="noopener"><span class="num">第 2、3 步</span><h3>🔎 雙語設計圖鑑</h3><p>比較建築外觀與室內風格，整理選擇給 AI。</p></a>
-   <a class="card" href="https://tseng27.github.io/ai-teaching-observatory/portfolio-worksheet/" target="_blank" rel="noopener"><span class="num">第 10 步</span><h3>📁 學習成果檔案</h3><p>填完五個部分，下載 PDF 繳交。</p></a>
+   <a class="card" href="${SITE.portfolio}" target="_blank" rel="noopener"><span class="num">第 10 步</span><h3>📁 學習成果檔案</h3><p>填完五個部分，下載 PDF 繳交。</p></a>
    <a class="card" href="${PADLET}" target="_blank" rel="noopener"><span class="num">繳交</span><h3>📌 班級 Padlet</h3><p>每一欄交一則，標題「310-座號」。</p></a>
-  </div>`;
+  </div>`;app.innerHTML=F(app.innerHTML);
 }
 let three=null;
 async function initViewer(){
