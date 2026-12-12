@@ -112,7 +112,7 @@ details.ai textarea{min-height:120px}
 <div class="row" id="ptabs" style="margin-bottom:8px"></div>
 <div id="guard" hidden><div style="display:flex;align-items:center;gap:8px"><span id="guardMsg" role="status" style="flex:1"></span><button type="button" class="btn alt" id="undoMove" disabled>↶ 復原</button></div><div id="guardHint" role="status"></div></div>
 <svg id="svg" viewBox="0 0 800 560" role="img" aria-label="方塊配置圖預覽"></svg>
-<p class="cap" id="cap"></p>
+<div id="nudge" hidden></div><p class="cap" id="cap"></p>
 <div class="acts"><button class="btn alt" id="saveImg" type="button">存成圖片</button><button class="btn alt" id="reset" type="button">換回示範</button><span class="ok" id="saveMsg"></span></div>
 <p class="cap">一開始是老師「山嵐靜居」的示範配置，請改成你自己的家。存不了圖就直接截圖。</p>
 <div class="tools" id="freeTools" hidden>
@@ -343,7 +343,7 @@ document.addEventListener('click',e=>{
  else if(b.id==='copy'){const t=$('#pt');const sel=()=>{t.select();$('#msg').textContent='請按 Ctrl+C 複製'};
   if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>{$('#msg').textContent='已複製，去 AI 對話裡貼上'},sel);else sel()}
  else if(b.id==='addBtn'){const v=$('#custom').value.trim();if(v&&!fl(L()).some(r=>r.n===v)){L().front.push({n:v,s:'M'});$('#custom').value='';redraw()}}
- else if(b.id==='reset'){st=JSON.parse(JSON.stringify(SAMPLE));cur=0;sel=-1;redraw()}
+ else if(b.id==='reset'){$('#nudge').hidden=true;st=JSON.parse(JSON.stringify(SAMPLE));cur=0;sel=-1;redraw()}
  else if(b.id==='saveImg'){saveImg()}
 });
 document.addEventListener('change',e=>{const t=e.target;
@@ -391,7 +391,7 @@ function reconcile(f){
  syncRows(f);
 }
 function toFree(){st.mode='free';const len=houseLen();st.gw=Math.max(24,Math.ceil(len)+2);st.gd=14;st.floors.forEach(f=>{f.free=rowsToFree(f);syncRows(f)});sel=-1}
-function toRows(){st.floors.forEach(syncRows);st.mode='row';sel=-1}
+function toRows(){$('#nudge').hidden=true;st.floors.forEach(syncRows);st.mode='row';sel=-1}
 function posText(){
  const out=st.floors.map((f,i)=>{const a=f.free||[],e=ext(a);
   const t=a.map(r=>`${r.n}（左右 ${+(r.x-e.x0).toFixed(1)}～${+(r.x+r.w-e.x0).toFixed(1)} m、前後 ${+(r.y-e.y0).toFixed(1)}～${+(r.y+r.d-e.y0).toFixed(1)} m）`).join('、');
@@ -415,7 +415,8 @@ function drawFree(){
   g+=`<g class="blk${i===sel?' sel':''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.n)}，${r.w}×${r.d} 公尺。方向鍵移動，Shift 加方向鍵改大小"><rect class="bx" x="${x}" y="${y}" width="${w}" height="${d}" fill="${fill}" fill-opacity="${sk[cur]?.82:1}" stroke="#1d2321" stroke-width="${I.o?1.5:3}" ${I.o?'stroke-dasharray="6 4"':''}/>
   <text x="${x+w/2}" y="${y+d/2-4}" text-anchor="middle" font-size="${Math.max(11,Math.min(20,w/5.2))}" font-weight="700" fill="#1d2321" paint-order="stroke" stroke="#fffdf8" stroke-width="3" pointer-events="none">${esc(r.n)}</text>
   <text x="${x+w/2}" y="${y+d/2+16}" text-anchor="middle" font-size="12" fill="#3d4542" pointer-events="none">${r.w}×${r.d} m</text>
-  <circle class="rz" cx="${x+w}" cy="${y+d}" r="${i===sel?11:8}" fill="#c8702a" stroke="#fffdf8" stroke-width="2"/></g>`});
+  </g>`});
+ if(a[sel]){const item=a[sel];g+='<g class="blk" data-i="'+sel+'"><circle class="rz" cx="'+X(item.x+item.w)+'" cy="'+Y(item.y+item.d)+'" r="16" fill="#c8702a" stroke="#fffdf8" stroke-width="3"/></g>'}
  const e=ext(a.filter(r=>!info(r.n).o)),ea=ext(a);
  if(a.length){g+=`<line x1="${X(ea.x0)}" y1="${Y(ea.y1)+4}" x2="${X(ea.x1)}" y2="${Y(ea.y1)+4}" stroke="#2f7fb8" stroke-width="7" pointer-events="none"/>`;
   const dr=cur===0&&a.find(r=>r.n===st.door);
@@ -429,9 +430,9 @@ function drawFree(){
  g+=`<g transform="translate(${x0} ${H-14})"><rect width="${sc*5}" height="6" fill="#1d2321"/><text y="-6" font-size="12" fill="#1d2321">0</text><text x="${sc*5}" y="-6" font-size="12" fill="#1d2321" text-anchor="middle">5 m</text></g>`;
  const svg=$('#svg');
  svg.innerHTML=`<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#e8d6bf"/><line x1="0" y1="0" x2="0" y2="10" stroke="#b58a5c" stroke-width="3"/></pattern><pattern id="stair" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#d6d1c8"/><line x1="0" y1="0" x2="9" y2="0" stroke="#6b665e" stroke-width="2"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c8702a"/></marker></defs><rect width="${W}" height="${H}" fill="#fffdf8" rx="8"/>${g}`;
- svg.style.color=ink;
+ $('#nudge').hidden=!a[sel];svg.style.color=ink;
  const ov=overlaps(a);
- $('#cap').innerHTML=`全長約 ${+(ea.x1-ea.x0).toFixed(1)} m，深約 ${+(ea.y1-ea.y0).toFixed(1)} m。拖曳方塊可以移動，拉右下角的橘色圓點改大小；每格 1 m，會自動對齊半格。點一下方塊後也可以用鍵盤方向鍵移動（加 Shift 改大小）。${ov?`<br><span class="warn">「${esc(ov[0])}」和「${esc(ov[1])}」重疊了，請拉開。</span>`:''}`;
+ $('#cap').innerHTML=`全長約 ${+(ea.x1-ea.x0).toFixed(1)} m，深約 ${+(ea.y1-ea.y0).toFixed(1)} m。先點房間，再拖曳移動或拉橘點改大小；每格 1 m，會自動對齊半格。點一下方塊後也可以用鍵盤方向鍵移動（加 Shift 改大小）。${ov?`<br><span class="warn">「${esc(ov[0])}」和「${esc(ov[1])}」重疊了，請拉開。</span>`:''}`;
 }
 function freeUI(){
  const fr=st.mode==='free';
@@ -485,7 +486,7 @@ function finishMove(cancel){
  const a=d.f.free;Object.assign(a[d.i],d.o);
  if(st.mode!=='free'||d.f!==L())return;
  const problem=cancel?'已取消操作':issue(a,d.i,d.next);
- if(cancel||problem||!d.moved){drawFree();if(cancel||d.moved)tell(problem+'，已保留原配置。',!cancel);else tell('已選取「'+d.o.n+'」，可用方向鍵移動，Shift＋方向鍵縮放。');focusRoom();return}
+ if(cancel||problem||!d.moved){drawFree();if(cancel||d.moved)tell(problem+'，已保留原配置。',!cancel);else tell('已選取「'+d.o.n+'」，拉橘點改大小，或用下方按鈕微調。');focusRoom();return}
  const before=JSON.stringify(a);Object.assign(a[d.i],d.next);
  const h=historyFor(d.f);h.push({before,after:JSON.stringify(a)});if(h.length>30)h.shift();
  syncRows(d.f);redraw();tell('已'+(d.rz?'調整':'移動')+'「'+d.o.n+'」 · '+d.next.w+' × '+d.next.d+' m');focusRoom()
@@ -502,6 +503,9 @@ function previewMove(dx,dy){
 }
 undoBtn.onclick=()=>{if(drag||st.mode!=='free')return;const f=L(),h=historyFor(f),last=h.pop();if(!last||JSON.stringify(f.free)!==last.after){stateGuard();return}
  f.free=JSON.parse(last.before);sel=-1;syncRows(f);redraw();tell('已復原上一次拖曳或縮放。')};
+const pad=$('#nudge');
+pad.innerHTML='<div class="row">'+['←','→','↑','↓','窄一點','寬一點','縮短','加深'].map((t,i)=>'<button type="button" style="min-width:44px;min-height:44px" class="chip" data-shift="'+i+'">'+t+'</button>').join('')+'</div>';
+pad.onclick=e=>{const i=Number(e.target.dataset.shift);if(!Number.isInteger(i)||drag||st.mode!=='free'||!L().free[sel])return;beginMove(sel,i>3);previewMove(...[[-.5,0],[.5,0],[0,-.5],[0,.5]][i%4]);finishMove(false);e.target.focus({preventScroll:true})};
 function beginMove(i,rz){const o={...L().free[i]};sel=i;drag={i,rz,o,next:o,f:L(),moved:false}}
 svgEl.addEventListener('pointerdown',ev=>{
  if(st.mode!=='free'||drag||ev.button!==0||!ev.isPrimary)return;
