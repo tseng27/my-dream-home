@@ -70,6 +70,16 @@ ul.ck li{margin:4px 0}
 .fix{display:flex;flex-wrap:wrap;gap:6px}
 .fix button{min-height:40px;border-radius:8px;border:1px dashed var(--mut);background:transparent;padding:6px 10px;cursor:pointer;font-size:15px}
 footer{color:var(--mut);font-size:14px}
+.plan svg.free{touch-action:none}
+.plan svg .blk{cursor:grab}.plan svg .blk:focus{outline:none}.plan svg .blk:focus-visible rect.bx,.plan svg .blk.sel rect.bx{stroke:var(--wood);stroke-width:5}
+.plan svg .rz{cursor:nwse-resize}
+.tools{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.tools input[type=range]{width:140px;vertical-align:middle;accent-color:var(--wood)}
+.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+details.ai{background:var(--pale);border-radius:12px;padding:10px 12px;margin-top:10px}
+details.ai summary{cursor:pointer;font-weight:700;min-height:32px}
+details.ai textarea{min-height:120px}
+.warn{color:#b3261e;font-weight:700}
 .order{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){.tab,.chip{transition:background .15s,border-color .15s}}
 </style>
@@ -97,11 +107,25 @@ footer{color:var(--mut);font-size:14px}
 </div>
 
 <div class="plan">
+<div class="row" id="mode" style="margin-bottom:8px"><button type="button" class="chip" data-mode="row">排成前後兩排</button><button type="button" class="chip" data-mode="free">自由拖曳（可對照草圖）</button></div>
 <div class="row" id="ptabs" style="margin-bottom:8px"></div>
 <svg id="svg" viewBox="0 0 800 560" role="img" aria-label="方塊配置圖預覽"></svg>
 <p class="cap" id="cap"></p>
 <div class="acts"><button class="btn alt" id="saveImg" type="button">存成圖片</button><button class="btn alt" id="reset" type="button">換回示範</button><span class="ok" id="saveMsg"></span></div>
 <p class="cap">一開始是老師「山嵐靜居」的示範配置，請改成你自己的家。存不了圖就直接截圖。</p>
+<div class="tools" id="freeTools" hidden>
+<h3 style="margin-top:4px">對照我的草圖</h3>
+<p class="cap" style="margin-top:0">把第 2 欄畫的平面草圖拍照放上來，它會變成淡淡的底圖，再把方塊拖到草圖上對應的位置。草圖只存在這台裝置，存成圖片時不會印出來。</p>
+<div class="acts" style="margin-top:4px"><span class="btn alt filebtn">放上我的草圖<input type="file" id="skFile" accept="image/*" aria-label="選擇草圖照片"></span><button class="btn alt" id="skDel" type="button">拿掉草圖</button>
+<label class="cap" style="margin:0;align-self:center">深淺 <input type="range" id="skOp" min="10" max="90" value="45" aria-label="草圖深淺"></label></div>
+<details class="ai"><summary>讓 AI 讀我的草圖，自動排好方塊</summary>
+<p class="cap">① 複製下面的提示詞，連同草圖照片貼到 Gemini 或 ChatGPT。② 把 AI 回答的列表整段貼回來，按「照這個排」。③ 再用拖曳微調，AI 看錯的地方自己改。</p>
+<textarea id="aiAsk" aria-label="讀草圖用的提示詞" readonly></textarea>
+<div class="acts"><button class="btn" id="aiCopy" type="button">複製提示詞</button><span class="ok" id="aiMsg1"></span></div>
+<textarea id="aiAns" aria-label="貼上 AI 的回答" placeholder="把 AI 的回答貼在這裡，例如：&#10;客廳｜2｜4｜6.5｜5&#10;臥室｜0｜0｜4.5｜4"></textarea>
+<div class="acts"><button class="btn" id="aiApply" type="button">照這個排</button><span class="ok" id="aiMsg"></span></div>
+</details>
+</div>
 </div>
 </div></section>
 
@@ -151,6 +175,7 @@ let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!Array.isArray(st.floors))st=JSON.parse(JSON.stringify(SAMPLE));
 st.fur=st.fur||{};
+if(st.mode==='free'&&!st.floors.every(f=>Array.isArray(f.free)))st.mode='row';
 let cur=0,tab=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const L=()=>st.floors[cur];
@@ -167,6 +192,7 @@ function setFloors(k){
  if(k>1)st.floors.forEach(f=>{if(!fl(f).some(r=>r.n==='樓梯'))f.back.push({n:'樓梯',s:'S'})});
  else st.floors.forEach(f=>{f.front=f.front.filter(r=>r.n!=='樓梯');f.back=f.back.filter(r=>r.n!=='樓梯')});
  if(cur>=k)cur=k-1;
+ if(st.mode==='free')st.floors.forEach(reconcile);
 }
 
 function renderControls(){
@@ -193,7 +219,7 @@ const northRot=()=>({'西':-90,'南':0,'東':90,'北':180}[st.face]);
 const sumW=a=>a.reduce((t,r)=>t+SZ[r.s].w,0);
 const houseLen=()=>Math.max(6,...st.floors.map(f=>Math.max(sumW(f.front),sumW(f.back))));
 
-function drawPlan(){
+function drawRows(){
  const W=800,H=560,top=78,fd=5,bd=4,f=L();
  const len=houseLen();
  const sc=Math.min((W-150)/len,(H-top-150)/(fd+bd));
@@ -230,10 +256,11 @@ const ord=a=>a.map(r=>r.n).join('、')||'（空）';
 function rowsOf(f){return `前排由左到右：${ord(f.front)}；後排由左到右：${ord(f.back)}`}
 function rowsText(){
  const head='從大窗戶那面（圖的下方）往房子看';
- if(!multi())return `${head}，${rowsOf(st.floors[0])}`;
- return `${head}：\n`+st.floors.map((f,i)=>`・${FN[i]}｜${rowsOf(f)}`).join('\n')+`\n每一層的樓梯都在同一個位置，上下對齊。`;
+ const P=st.mode==='free'?posText():'';
+ if(!multi())return `${head}，${rowsOf(st.floors[0])}${P}`;
+ return `${head}：\n`+st.floors.map((f,i)=>`・${FN[i]}｜${rowsOf(f)}`).join('\n')+`\n每一層的樓梯都在同一個位置，上下對齊。`+P;
 }
-function sizes(){return uniq().map(n=>{const r=all().find(x=>x.n===n);return `${n}約 ${SZ[r.s].w} m 寬${info(n).o?'（戶外）':''}`}).join('、')}
+function sizes(){if(st.mode==='free')return uniq().map(n=>{const r=st.floors.flatMap(f=>f.free||[]).find(x=>x.n===n);return r?`${n}約 ${r.w}×${r.d} m${info(n).o?'（戶外）':''}`:n}).join('、');return uniq().map(n=>{const r=all().find(x=>x.n===n);return `${n}約 ${SZ[r.s].w} m 寬${info(n).o?'（戶外）':''}`}).join('、')}
 function orient(){const v=opp(st.face);return `大窗戶那面朝${st.face}，背面朝${v}，從大窗戶外面看，左邊是${ccw(v)}、右邊是${cw(v)}`}
 function northTxt(){return {'西':'指北針朝左','南':'指北針朝上','東':'指北針朝右','北':'指北針朝下'}[st.face]}
 const mats=()=>st.mats.length?st.mats.join('、'):'溫暖木頭、白色明亮';
@@ -295,7 +322,8 @@ function renderPanel(){
  $('#pt').value=s.p();
  if(tab===2)$('#furEd').innerHTML=uniq().map(n=>`<label style="display:block;margin-top:8px;font-size:15px"><b>${esc(n)}</b><input data-fur="${esc(n)}" value="${esc(fur(n))}" style="display:block;width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;margin-top:4px"></label>`).join('');
 }
-function redraw(){renderControls();drawPlan();renderTabs();renderPanel();save()}
+function drawPlan(){st.mode==='free'?drawFree():drawRows()}
+function redraw(){renderControls();freeUI();drawPlan();renderTabs();renderPanel();save()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -313,7 +341,7 @@ document.addEventListener('click',e=>{
  else if(b.id==='copy'){const t=$('#pt');const sel=()=>{t.select();$('#msg').textContent='請按 Ctrl+C 複製'};
   if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>{$('#msg').textContent='已複製，去 AI 對話裡貼上'},sel);else sel()}
  else if(b.id==='addBtn'){const v=$('#custom').value.trim();if(v&&!fl(L()).some(r=>r.n===v)){L().front.push({n:v,s:'M'});$('#custom').value='';redraw()}}
- else if(b.id==='reset'){st=JSON.parse(JSON.stringify(SAMPLE));cur=0;redraw()}
+ else if(b.id==='reset'){st=JSON.parse(JSON.stringify(SAMPLE));cur=0;sel=-1;redraw()}
  else if(b.id==='saveImg'){saveImg()}
 });
 document.addEventListener('change',e=>{const t=e.target;
@@ -324,8 +352,160 @@ document.addEventListener('change',e=>{const t=e.target;
 $('#custom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addBtn').click()}});
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#tabs')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){tab=(tab+(e.key==='ArrowRight'?1:3))%4;renderTabs();renderPanel();$('#tab'+tab).focus()}});
 
+
+/* ===== 自由拖曳模式 ===== */
+const SKKEY='dreamhome-layout-sketch';
+let sk={};try{sk=JSON.parse(localStorage.getItem(SKKEY))||{}}catch(e){}
+const saveSk=()=>{try{localStorage.setItem(SKKEY,JSON.stringify(sk));return true}catch(e){return false}};
+const GW=()=>st.gw||24,GD=()=>st.gd||14;
+const h5=v=>Math.round(v*2)/2;
+const clampR=r=>{r.w=Math.max(1,Math.min(r.w,GW()));r.d=Math.max(1,Math.min(r.d,GD()));r.x=Math.max(0,Math.min(r.x,GW()-r.w));r.y=Math.max(0,Math.min(r.y,GD()-r.d));return r};
+let sel=-1,drag=null;
+function rowsToFree(f){
+ const len=houseLen(),ox=h5((GW()-len)/2),oy=h5((GD()-9)/2),out=[];
+ const lay=(a,y,d)=>{let x=ox;a.forEach(r=>{out.push({n:r.n,x,y,w:SZ[r.s].w,d});x+=SZ[r.s].w})};
+ lay(f.back,oy,4);lay(f.front,oy+4,5);return out;
+}
+function ext(a){if(!a.length)return{x0:0,y0:0,x1:0,y1:0};return{x0:Math.min(...a.map(r=>r.x)),y0:Math.min(...a.map(r=>r.y)),x1:Math.max(...a.map(r=>r.x+r.w)),y1:Math.max(...a.map(r=>r.y+r.d))}}
+function syncRows(f){
+ const a=f.free||[],e=ext(a),mid=(e.y0+e.y1)/2;
+ const nearest=w=>Object.keys(SZ).reduce((b,k)=>Math.abs(SZ[k].w-w)<Math.abs(SZ[b].w-w)?k:b,'M');
+ const byX=a.slice().sort((p,q)=>(p.x+p.w/2)-(q.x+q.w/2));
+ f.front=byX.filter(r=>r.y+r.d/2>mid||a.length===1).map(r=>({n:r.n,s:nearest(r.w)}));
+ f.back=byX.filter(r=>!(r.y+r.d/2>mid||a.length===1)).map(r=>({n:r.n,s:nearest(r.w)}));
+}
+function place(f,n,w=4.5,d=4,like){
+ if(like){f.free.push({...like});return}
+ const e=ext(f.free);let x=f.free.length?e.x1:h5((GW()-w)/2),y=f.free.length?e.y0:h5((GD()-d)/2);
+ if(x+w>GW()){x=0;y=Math.min(GD()-d,f.free.length?e.y1:0)}
+ f.free.push(clampR({n,x,y,w,d}));
+}
+function reconcile(f){
+ if(!f.free)f.free=rowsToFree(f);
+ const names=fl(f).map(r=>r.n);
+ f.free=f.free.filter(r=>names.includes(r.n));
+ const stair=st.floors.flatMap(g=>g.free||[]).find(r=>r.n==='樓梯');
+ names.forEach(n=>{if(!f.free.some(r=>r.n===n)){const r=fl(f).find(x=>x.n===n);place(f,n,SZ[r.s].w,4,n==='樓梯'&&stair?stair:null)}});
+ syncRows(f);
+}
+function toFree(){st.mode='free';const len=houseLen();st.gw=Math.max(24,Math.ceil(len)+2);st.gd=14;st.floors.forEach(f=>{f.free=rowsToFree(f);syncRows(f)});sel=-1}
+function toRows(){st.floors.forEach(syncRows);st.mode='row';sel=-1}
+function posText(){
+ const out=st.floors.map((f,i)=>{const a=f.free||[],e=ext(a);
+  const t=a.map(r=>`${r.n}（左右 ${+(r.x-e.x0).toFixed(1)}～${+(r.x+r.w-e.x0).toFixed(1)} m、前後 ${+(r.y-e.y0).toFixed(1)}～${+(r.y+r.d-e.y0).toFixed(1)} m）`).join('、');
+  return (multi()?`${FN[i]}：`:'')+t}).join('\n');
+ return `\n各空間的精確位置（從背面左邊的牆角量起，「左右」是往右量、「前後」是往大窗戶那面量，單位公尺）：\n${out}`;
+}
+function overlaps(a){for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];if(p.x<q.x+q.w-0.01&&q.x<p.x+p.w-0.01&&p.y<q.y+q.d-0.01&&q.y<p.y+p.d-0.01)return[p.n,q.n]}return null}
+const FG={W:800,H:560,top:70};
+const fsc=()=>Math.min((FG.W-140)/GW(),(FG.H-FG.top-100)/GD());
+const fx0=()=>(FG.W-GW()*fsc())/2;
+function drawFree(){
+ const {W,H,top}=FG,sc=fsc(),x0=fx0(),y0=top,f=L(),a=f.free||[];
+ const ink=getComputedStyle(document.body).color,gw=GW(),gd=GD();
+ const X=v=>x0+v*sc,Y=v=>y0+v*sc;
+ let g='';
+ if(sk[cur])g+=`<image class="sk" href="${sk[cur]}" x="${x0}" y="${y0}" width="${gw*sc}" height="${gd*sc}" preserveAspectRatio="xMidYMid meet" opacity="${(st.skOp??45)/100}"/>`;
+ let gl='';for(let i=0;i<=gw;i++)gl+=`<line x1="${X(i)}" y1="${y0}" x2="${X(i)}" y2="${Y(gd)}"/>`;for(let j=0;j<=gd;j++)gl+=`<line x1="${x0}" y1="${Y(j)}" x2="${X(gw)}" y2="${Y(j)}"/>`;
+ g+=`<g class="grid" stroke="#1d2321" stroke-opacity=".12" stroke-width="1">${gl}</g><rect class="grid" x="${x0}" y="${y0}" width="${gw*sc}" height="${gd*sc}" fill="none" stroke="#1d2321" stroke-opacity=".35"/>`;
+ a.forEach((r,i)=>{const I=info(r.n),w=r.w*sc,d=r.d*sc,x=X(r.x),y=Y(r.y);
+  const fill=I.o?'url(#hatch)':r.n==='樓梯'?'url(#stair)':I.c;
+  g+=`<g class="blk${i===sel?' sel':''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.n)}，${r.w}×${r.d} 公尺。方向鍵移動，Shift 加方向鍵改大小"><rect class="bx" x="${x}" y="${y}" width="${w}" height="${d}" fill="${fill}" fill-opacity="${sk[cur]?.82:1}" stroke="#1d2321" stroke-width="${I.o?1.5:3}" ${I.o?'stroke-dasharray="6 4"':''}/>
+  <text x="${x+w/2}" y="${y+d/2-4}" text-anchor="middle" font-size="${Math.max(11,Math.min(20,w/5.2))}" font-weight="700" fill="#1d2321" paint-order="stroke" stroke="#fffdf8" stroke-width="3" pointer-events="none">${esc(r.n)}</text>
+  <text x="${x+w/2}" y="${y+d/2+16}" text-anchor="middle" font-size="12" fill="#3d4542" pointer-events="none">${r.w}×${r.d} m</text>
+  <circle class="rz" cx="${x+w}" cy="${y+d}" r="${i===sel?11:8}" fill="#c8702a" stroke="#fffdf8" stroke-width="2"/></g>`});
+ const e=ext(a.filter(r=>!info(r.n).o)),ea=ext(a);
+ if(a.length){g+=`<line x1="${X(ea.x0)}" y1="${Y(ea.y1)+4}" x2="${X(ea.x1)}" y2="${Y(ea.y1)+4}" stroke="#2f7fb8" stroke-width="7" pointer-events="none"/>`;
+  const dr=cur===0&&a.find(r=>r.n===st.door);
+  if(dr){const front=dr.y+dr.d>=e.y1-0.01||(dr.y+dr.d/2>(e.y0+e.y1)/2),cx=X(dr.x+dr.w/2),y=front?Y(dr.y+dr.d):Y(dr.y),dd=front?1:-1;
+   g+=`<path d="M${cx} ${y+dd*56} L${cx} ${y+dd*12}" stroke="#c8702a" stroke-width="4" marker-end="url(#ar)" pointer-events="none"/><text x="${cx+10}" y="${y+dd*44+5}" font-size="15" font-weight="700" fill="#c8702a" pointer-events="none">入口</text>`}}
+ const lab=(x,y,t,an='middle')=>`<text x="${x}" y="${y}" font-size="15" font-weight="700" text-anchor="${an}" fill="${ink}">${t}</text>`;
+ g+=lab(W/2,Y(gd)+70,`${st.face}・大窗戶看風景`)+lab(W/2,top-12,`${opp(st.face)}・背面`)+lab(x0-8,y0+gd*sc/2,`${ccw(opp(st.face))}・左`,'end')+lab(X(gw)+8,y0+gd*sc/2,`右・${cw(opp(st.face))}`,'start');
+ const rr=northRot()*Math.PI/180;
+ g+=`<g transform="translate(${W-40} 36)"><circle r="22" fill="#fffdf8" stroke="#1d2321" stroke-width="1.5"/><g transform="rotate(${northRot()})"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="#1d2321"/></g><text x="${Math.sin(rr)*34}" y="${-Math.cos(rr)*34+5}" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2321">N</text></g>`;
+ g+=`<text x="24" y="34" font-size="22" font-weight="900" fill="#1d2321">${multi()?FN[cur]+' ':''}方塊配置圖</text>`;
+ g+=`<g transform="translate(${x0} ${H-14})"><rect width="${sc*5}" height="6" fill="#1d2321"/><text y="-6" font-size="12" fill="#1d2321">0</text><text x="${sc*5}" y="-6" font-size="12" fill="#1d2321" text-anchor="middle">5 m</text></g>`;
+ const svg=$('#svg');
+ svg.innerHTML=`<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#e8d6bf"/><line x1="0" y1="0" x2="0" y2="10" stroke="#b58a5c" stroke-width="3"/></pattern><pattern id="stair" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#d6d1c8"/><line x1="0" y1="0" x2="9" y2="0" stroke="#6b665e" stroke-width="2"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c8702a"/></marker></defs><rect width="${W}" height="${H}" fill="#fffdf8" rx="8"/>${g}`;
+ svg.style.color=ink;
+ const ov=overlaps(a);
+ $('#cap').innerHTML=`全長約 ${+(ea.x1-ea.x0).toFixed(1)} m，深約 ${+(ea.y1-ea.y0).toFixed(1)} m。拖曳方塊可以移動，拉右下角的橘色圓點改大小；每格 1 m，會自動對齊半格。點一下方塊後也可以用鍵盤方向鍵移動（加 Shift 改大小）。${ov?`<br><span class="warn">「${esc(ov[0])}」和「${esc(ov[1])}」重疊了，請拉開。</span>`:''}`;
+}
+function freeUI(){
+ const fr=st.mode==='free';
+ document.querySelectorAll('#mode [data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===(fr?'free':'row')));
+ $('#freeTools').hidden=!fr;$('#svg').classList.toggle('free',fr);$('.plan').style.position=fr?'static':'';
+ if(fr){
+  $('#lanes').querySelectorAll('select[data-sz],[data-mv],[data-sw]').forEach(n=>n.remove());
+  $('#lanes').insertAdjacentHTML('afterbegin','<p class="cap" style="margin:0 0 6px">自由拖曳中：直接在圖上移動方塊、改大小，這裡會自動分成前排、後排。</p>');
+  $('#skOp').value=st.skOp??45;$('#skDel').disabled=!sk[cur];
+  $('#aiAsk').value=aiPrompt();
+ }
+}
+function aiPrompt(){return `請看我上傳的住宅手繪平面草圖${multi()?`（${FN[cur]}）`:''}，幫我把每個空間整理成方塊，不要畫圖。
+方向：大窗戶（看風景那一面，朝${st.face}）放在下方。以房子「背面左邊的牆角」當作 0,0。
+x＝從左邊往右量幾公尺，y＝從背面往大窗戶那面量幾公尺，寬＝左右長度，深＝前後長度，單位公尺，取到 0.5。整棟大約 15～20 m 長、8～10 m 深，看不出比例就照這個估。
+請只回覆列表，一行一個空間，格式：
+名稱｜x｜y｜寬｜深
+戶外的平台、庭院也要列。看不清楚的地方用最合理的猜測，最後另起一行寫「不確定：……」。`}
+function parseAI(t){
+ const out=[];t.split(/\r?\n/).forEach(line=>{
+  let l=line.replace(/^[\s|｜]*(\d+[.、)]\s*)?[-・*•]?\s*/,'');
+  const m=l.match(/^(.*?)[\s|｜,，:：]*(-?\d+(?:\.\d+)?)[^\d.\-]+(-?\d+(?:\.\d+)?)[^\d.\-]+(\d+(?:\.\d+)?)[^\d.\-]+(\d+(?:\.\d+)?)/);
+  if(!m)return;const n=m[1].replace(/[|｜,，:：*`#]/g,'').trim();
+  if(!n||/名稱|不確定/.test(n)||n.length>12)return;
+  out.push({n,x:+m[2],y:+m[3],w:+m[4],d:+m[5]})});
+ return out;
+}
+function svgPt(ev){const s=$('#svg'),p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+const svgEl=$('#svg');
+svgEl.addEventListener('pointerdown',ev=>{
+ if(st.mode!=='free')return;const b=ev.target.closest('.blk');if(!b)return;
+ ev.preventDefault();const i=+b.dataset.i,r=L().free[i],p=svgPt(ev);
+ sel=i;drag={i,rz:!!ev.target.closest('.rz'),px:p.x,py:p.y,o:{...r},moved:false};
+ svgEl.setPointerCapture(ev.pointerId);drawFree();
+});
+svgEl.addEventListener('pointermove',ev=>{
+ if(!drag)return;const p=svgPt(ev),sc=fsc(),dx=(p.x-drag.px)/sc,dy=(p.y-drag.py)/sc,r=L().free[drag.i],o=drag.o;
+ if(drag.rz){r.w=h5(Math.max(1,o.w+dx));r.d=h5(Math.max(1,o.d+dy))}else{r.x=h5(o.x+dx);r.y=h5(o.y+dy)}
+ clampR(r);if(r.x!==o.x||r.y!==o.y||r.w!==o.w||r.d!==o.d)drag.moved=true;drawFree();
+});
+const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m){syncRows(L());redraw()}else drawFree();const b=$(`#svg .blk[data-i="${sel}"]`);b&&b.focus({preventScroll:true})};
+svgEl.addEventListener('pointerup',endDrag);svgEl.addEventListener('pointercancel',endDrag);
+svgEl.addEventListener('keydown',ev=>{
+ if(st.mode!=='free')return;const b=ev.target.closest&&ev.target.closest('.blk');if(!b)return;
+ const k={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[ev.key];if(!k)return;
+ ev.preventDefault();const i=+b.dataset.i,r=L().free[i];
+ if(ev.shiftKey){r.w=Math.max(1,r.w+k[0]);r.d=Math.max(1,r.d+k[1])}else{r.x+=k[0];r.y+=k[1]}
+ clampR(r);sel=i;syncRows(L());redraw();const nb=$(`#svg .blk[data-i="${i}"]`);nb&&nb.focus({preventScroll:true});
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.mode){if(d.mode==='free'&&st.mode!=='free')toFree();else if(d.mode==='row'&&st.mode==='free')toRows();redraw();e.stopImmediatePropagation();return}
+ if(st.mode!=='free')return;
+ const f=L();
+ if(d.add){if(!f.free.some(r=>r.n===d.add)){place(f,d.add,info(d.add).o?4.5:4,4);syncRows(f);sel=f.free.length-1;redraw()}e.stopImmediatePropagation()}
+ else if(b.id==='addBtn'){const v=$('#custom').value.trim();if(v&&!f.free.some(r=>r.n===v)){place(f,v);syncRows(f);$('#custom').value='';redraw()}e.stopImmediatePropagation()}
+ else if(d.rm){const[k,i]=d.rm.split(':');const n=f[k][+i].n;f.free=f.free.filter(r=>r.n!==n);syncRows(f);sel=-1;redraw();e.stopImmediatePropagation()}
+ else if(d.up){const[k,i,dir]=d.up.split(':');const n=f[k][+i].n,r=f.free.find(x=>x.n===n);f.free=f.free.filter(x=>x.n!==n);syncRows(f);cur+= +dir;const g=L();if(!g.free)reconcile(g);g.free.push(r);syncRows(g);sel=-1;redraw();e.stopImmediatePropagation()}
+ else if(b.id==='skDel'){delete sk[cur];saveSk();redraw()}
+ else if(b.id==='aiCopy'){const t=$('#aiAsk');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{$('#aiMsg1').textContent='已複製，連同草圖照片貼給 AI'},()=>{t.select();$('#aiMsg1').textContent='請按 Ctrl+C 複製'})}
+ else if(b.id==='aiApply'){const a=parseAI($('#aiAns').value);
+  if(!a.length){$('#aiMsg').textContent='讀不到列表，請確認每行是「名稱｜x｜y｜寬｜深」';return}
+  const e2=ext(a),ox=h5((GW()-(e2.x1-e2.x0))/2)-e2.x0,oy=h5((GD()-(e2.y1-e2.y0))/2)-e2.y0;
+  const keep=multi()&&!a.some(r=>r.n==='樓梯')?f.free.filter(r=>r.n==='樓梯'):[];
+  f.free=[...a.map(r=>clampR({n:r.n,x:h5(r.x+ox),y:h5(r.y+oy),w:h5(Math.max(1,r.w)),d:h5(Math.max(1,r.d))})),...keep];
+  syncRows(f);sel=-1;redraw();$('#aiMsg').textContent=`排好 ${a.length} 個空間，請對照草圖再拖曳微調`}
+},true);
+$('#skOp').addEventListener('input',e=>{st.skOp=+e.target.value;const im=$('#svg .sk');im&&im.setAttribute('opacity',st.skOp/100);save()});
+$('#skFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const m=1200,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  sk[cur]=c.toDataURL('image/jpeg',.72);const ok=saveSk();redraw();$('#saveMsg').textContent=ok?'草圖已放上':'草圖已放上（太大存不起來，重新整理後要再放一次）'};
+ im.onerror=()=>{$('#saveMsg').textContent='這個檔案打不開，請換 JPG 或 PNG'};im.src=url;e.target.value=''});
 function saveImg(){
- let s=new XMLSerializer().serializeToString($('#svg'));
+ const cl=$('#svg').cloneNode(true);cl.querySelectorAll('.sk,.grid,.rz').forEach(n=>n.remove());cl.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));
+ let s=new XMLSerializer().serializeToString(cl);
  if(!s.includes('xmlns="http://www.w3.org/2000/svg"'))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
  s=s.replace(/font-size=/,'font-family="Noto Sans TC, sans-serif" font-size=');
  const img=new Image();
