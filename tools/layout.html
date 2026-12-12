@@ -82,6 +82,7 @@ details.ai textarea{min-height:120px}
 .warn{color:#b3261e;font-weight:700}
 .order{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){.tab,.chip{transition:background .15s,border-color .15s}}
+#guard{background:#e4f1ea;color:#164539;padding:7px 10px;border-radius:9px;margin:6px 0;font-size:14px;line-height:1.45}#guardMsg{min-height:42px;display:flex;align-items:center}#guardHint,#guardMsg[data-bad=yes]{color:#982e1b;font-weight:700}#guard:has([data-bad=yes]){background:#ffebe2}#undoMove:disabled{opacity:.45;cursor:default}#svg .illegal rect.bx{stroke:#bc291f!important;stroke-width:5!important;fill:#ffd7cd!important}#svg .legal rect.bx{stroke:#087853!important;stroke-width:4!important}#svg.free{user-select:none}
 </style>
 </head>
 <body>
@@ -109,6 +110,7 @@ details.ai textarea{min-height:120px}
 <div class="plan">
 <div class="row" id="mode" style="margin-bottom:8px"><button type="button" class="chip" data-mode="row">排成前後兩排</button><button type="button" class="chip" data-mode="free">自由拖曳（可對照草圖）</button></div>
 <div class="row" id="ptabs" style="margin-bottom:8px"></div>
+<div id="guard" hidden><div style="display:flex;align-items:center;gap:8px"><span id="guardMsg" role="status" style="flex:1"></span><button type="button" class="btn alt" id="undoMove" disabled>↶ 復原</button></div><div id="guardHint" role="status"></div></div>
 <svg id="svg" viewBox="0 0 800 560" role="img" aria-label="方塊配置圖預覽"></svg>
 <p class="cap" id="cap"></p>
 <div class="acts"><button class="btn alt" id="saveImg" type="button">存成圖片</button><button class="btn alt" id="reset" type="button">換回示範</button><span class="ok" id="saveMsg"></span></div>
@@ -323,7 +325,7 @@ function renderPanel(){
  if(tab===2)$('#furEd').innerHTML=uniq().map(n=>`<label style="display:block;margin-top:8px;font-size:15px"><b>${esc(n)}</b><input data-fur="${esc(n)}" value="${esc(fur(n))}" style="display:block;width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;margin-top:4px"></label>`).join('');
 }
 function drawPlan(){st.mode==='free'?drawFree():drawRows()}
-function redraw(){renderControls();freeUI();drawPlan();renderTabs();renderPanel();save()}
+function redraw(){renderControls();freeUI();drawPlan();stateGuard();renderTabs();renderPanel();save()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -459,25 +461,69 @@ function parseAI(t){
 }
 function svgPt(ev){const s=$('#svg'),p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
 const svgEl=$('#svg');
+const undoMap=new WeakMap(),notice=$('#guardMsg'),undoBtn=$('#undoMove');
+function tell(text,bad=false){notice.textContent=text;notice.dataset.bad=bad?'yes':'no'}
+function issue(a,i,r){
+ if(r.w<1||r.d<1)return '寬和深至少各 1 m，請往外拉';
+ if(r.x<0||r.y<0||r.x+r.w>GW()||r.y+r.d>GD())return '超出格線，請移回圖內或縮小';
+ const hit=a.find((other,j)=>j!==i&&overlaps([r,other]));
+ return hit?'「'+r.n+'」與「'+hit.n+'」重疊，請移到空白處':''
+}
+function historyFor(f){let h=undoMap.get(f);if(!h){h=[];undoMap.set(f,h)}return h}
+function stateGuard(){
+ const on=st.mode==='free';$('#guard').hidden=!on;if(!on)return;
+ const a=L().free,h=historyFor(L());if(h.length&&h[h.length-1].after!==JSON.stringify(a))h.length=0;
+ undoBtn.disabled=!h.length;
+ const ov=overlaps(a),stairs=st.floors.map(f=>(f.free||[]).find(r=>r.n==='樓梯'));
+ const off=multi()&&stairs.some(r=>!r||!stairs[0]||['x','y','w','d'].some(k=>r[k]!==stairs[0][k]));
+ $('#guardHint').textContent=[ov?'請分開「'+ov[0]+'」和「'+ov[1]+'」。':'',off?'各樓層的樓梯未對齊，請切換樓層核對位置與大小。':''].join('');
+ tell('拖方塊移動，拉橘點縮放。紅框放開會回原位。')
+}
+function focusRoom(){const el=svgEl.querySelector('.blk[data-i="'+sel+'"]');if(el)el.focus({preventScroll:true})}
+function finishMove(cancel){
+ if(!drag)return;const d=drag;drag=null;
+ const a=d.f.free;Object.assign(a[d.i],d.o);
+ if(st.mode!=='free'||d.f!==L())return;
+ const problem=cancel?'已取消操作':issue(a,d.i,d.next);
+ if(cancel||problem||!d.moved){drawFree();if(cancel||d.moved)tell(problem+'，已保留原配置。',!cancel);else tell('已選取「'+d.o.n+'」，可用方向鍵移動，Shift＋方向鍵縮放。');focusRoom();return}
+ const before=JSON.stringify(a);Object.assign(a[d.i],d.next);
+ const h=historyFor(d.f);h.push({before,after:JSON.stringify(a)});if(h.length>30)h.shift();
+ syncRows(d.f);redraw();tell('已'+(d.rz?'調整':'移動')+'「'+d.o.n+'」 · '+d.next.w+' × '+d.next.d+' m');focusRoom()
+}
+function previewMove(dx,dy){
+ const d=drag,o=d.o,r={...o};
+ if(d.rz){r.w=h5(o.w+dx);r.d=h5(o.d+dy)}else{r.x=h5(o.x+dx);r.y=h5(o.y+dy)}
+ d.next=r;d.moved=['x','y','w','d'].some(k=>r[k]!==o[k]);
+ const a=d.f.free,problem=issue(a,d.i,r);
+ const visual={...r};if(d.rz){visual.w=Math.min(GW()-o.x,visual.w);visual.d=Math.min(GD()-o.y,visual.d)}
+ Object.assign(a[d.i],clampR(visual));try{drawFree()}finally{Object.assign(a[d.i],o)}
+ const item=svgEl.querySelector('.blk[data-i="'+d.i+'"]');if(item)item.classList.add(problem?'illegal':'legal');
+ tell(problem?problem+'。放開會回原位。':'「'+r.n+'」'+r.w+' × '+r.d+' m · 可放置',!!problem)
+}
+undoBtn.onclick=()=>{if(drag||st.mode!=='free')return;const f=L(),h=historyFor(f),last=h.pop();if(!last||JSON.stringify(f.free)!==last.after){stateGuard();return}
+ f.free=JSON.parse(last.before);sel=-1;syncRows(f);redraw();tell('已復原上一次拖曳或縮放。')};
+function beginMove(i,rz){const o={...L().free[i]};sel=i;drag={i,rz,o,next:o,f:L(),moved:false}}
 svgEl.addEventListener('pointerdown',ev=>{
- if(st.mode!=='free')return;const b=ev.target.closest('.blk');if(!b)return;
- ev.preventDefault();const i=+b.dataset.i,r=L().free[i],p=svgPt(ev);
- sel=i;drag={i,rz:!!ev.target.closest('.rz'),px:p.x,py:p.y,o:{...r},moved:false};
- svgEl.setPointerCapture(ev.pointerId);drawFree();
+ if(st.mode!=='free'||drag||ev.button!==0||!ev.isPrimary)return;
+ const b=ev.target.closest('.blk');if(!b)return;
+ ev.preventDefault();const p=svgPt(ev);beginMove(+b.dataset.i,!!ev.target.closest('.rz'));
+ Object.assign(drag,{id:ev.pointerId,px:p.x,py:p.y,sc:fsc()});svgEl.setPointerCapture(ev.pointerId);drawFree();
+ tell('正在'+(drag.rz?'縮放':'移動')+'「'+drag.o.n+'」 · Esc 取消')
 });
 svgEl.addEventListener('pointermove',ev=>{
- if(!drag)return;const p=svgPt(ev),sc=fsc(),dx=(p.x-drag.px)/sc,dy=(p.y-drag.py)/sc,r=L().free[drag.i],o=drag.o;
- if(drag.rz){r.w=h5(Math.max(1,o.w+dx));r.d=h5(Math.max(1,o.d+dy))}else{r.x=h5(o.x+dx);r.y=h5(o.y+dy)}
- clampR(r);if(r.x!==o.x||r.y!==o.y||r.w!==o.w||r.d!==o.d)drag.moved=true;drawFree();
+ if(!drag||drag.id!==ev.pointerId)return;
+ const p=svgPt(ev);previewMove((p.x-drag.px)/drag.sc,(p.y-drag.py)/drag.sc)
 });
-const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m){syncRows(L());redraw()}else drawFree();const b=$(`#svg .blk[data-i="${sel}"]`);b&&b.focus({preventScroll:true})};
-svgEl.addEventListener('pointerup',endDrag);svgEl.addEventListener('pointercancel',endDrag);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])svgEl.addEventListener(type,ev=>{
+ if(drag&&drag.id===ev.pointerId)finishMove(type!=='pointerup')
+});
+window.addEventListener('blur',()=>finishMove(true));
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&drag)finishMove(true)});
+document.addEventListener('click',ev=>{if(drag)finishMove(true);if(st.mode==='free'&&ev.target.closest('#reset,[data-mode="row"]')&&!confirm('這會取代目前的自由配置，確定繼續？')){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 svgEl.addEventListener('keydown',ev=>{
- if(st.mode!=='free')return;const b=ev.target.closest&&ev.target.closest('.blk');if(!b)return;
+ if(st.mode!=='free'||drag)return;const b=ev.target.closest('.blk');if(!b)return;
  const k={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,-.5],ArrowDown:[0,.5]}[ev.key];if(!k)return;
- ev.preventDefault();const i=+b.dataset.i,r=L().free[i];
- if(ev.shiftKey){r.w=Math.max(1,r.w+k[0]);r.d=Math.max(1,r.d+k[1])}else{r.x+=k[0];r.y+=k[1]}
- clampR(r);sel=i;syncRows(L());redraw();const nb=$(`#svg .blk[data-i="${i}"]`);nb&&nb.focus({preventScroll:true});
+ ev.preventDefault();beginMove(+b.dataset.i,ev.shiftKey);previewMove(...k);finishMove(false)
 });
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
