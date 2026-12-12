@@ -88,5 +88,69 @@ addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.zoom
 addEventListener('hashchange',enhance);enhance();
 })();
 </script>
+<style>
+#ideas fieldset{border:0;border-top:1px solid var(--line);padding:14px 0 24px;margin:0;min-width:0}
+#ideas legend{padding:0 12px 0 0;font-weight:700;color:var(--accent)}
+#ideas .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+#ideas select,#ideas input[type=text],#ideas textarea{font:inherit;color:inherit;border:1px solid #b9c9bf;background:white;border-radius:5px;width:100%;min-width:0;padding:9px}
+#ideas .pick{display:inline-flex;align-items:center;padding:7px 11px;margin:3px;border:1px solid var(--line);border-radius:5px;cursor:pointer}
+#ideas .pick:has(:checked){background:#dceee4;border-color:var(--accent)}
+#ideas input{accent-color:var(--accent)}#ideas textarea{min-height:12em}#ideas select{cursor:pointer}
+@media(max-width:580px){#ideas .pair{grid-template-columns:1fr}}
+</style>
+<script>
+(()=>{
+function build(){
+if(!/^#\/step\/2\/?$/.test(location.hash)||document.getElementById('ideas'))return;
+const root=document.querySelector('#app'),first=root.querySelector('.steps>li'),prompt=root.querySelector('.prompt');
+if(!first||!prompt)return;
+first.textContent='用下方七題選單整理設計想法，也可自己填寫。';
+const form=document.createElement('section');
+form.id='ideas';form.className='box';
+first.closest('.box').after(form);
+form.innerHTML='<h2>我的住宅設計 <small id="n7"></small></h2><p class="note">每列可選一項或自行輸入，自填優先。進度只保存在此瀏覽器，請勿填寫住家地址。</p>';
+const key='home-ideas-seven-v1';let state={};try{state=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const groups=[
+['住宅名稱',['名稱','晴光小院|聽雨居|森之間|拾光宅|海風慢屋|雲邊小築']],
+['居住對象',['和誰一起住','自己獨居|和伴侶同住|和家人同住|三代同堂|和朋友共居|和寵物同住']],
+['生活方式（至少三項）',['日常活動','閱讀|畫畫創作|料理|園藝|聽音樂|運動|玩遊戲|遠距工作|陪伴家人|招待朋友|照顧寵物|看夕陽']],
+['建築地點與原因',['地點','屏東山區|鄉村田野|海邊|森林緩坡|市區巷弄|公園附近|河岸'],['選址原因','能看見開闊的風景|通勤方便|能親近自然|環境安靜|靠近家人|方便散步運動']],
+['建築風格',['風格','現代簡約|日式現代|北歐風|熱帶現代|地中海風|有機建築'],['造型','單層長方形|斜屋頂小屋|L 形庭院住宅|錯落的方盒子|架高平台住宅|弧形量體'],['材料','清水混凝土與玻璃|木材與白色灰泥|紅磚與木格柵|鋼構與玻璃|石材與原木'],['色彩','暖白與淺木色|水泥灰與深木色|灰綠與米色|陶土紅與沙色|黑白灰']],
+['特色空間與原因',['特色空間','窗邊閱讀區|觀景平台|藝術工作室|中庭花園|開放式廚房|音樂室|無障礙套房'],['使用原因','讓我安靜獨處|方便一家人相聚|能看夕陽和山景|讓我專心創作|方便照顧長輩|和朋友分享興趣']],
+['環境與人',['住得更舒適','無高差入口方便進出|紗簾柔化刺眼日光|公共與私人空間分區|走道留出輪椅通行空間|窗戶對開促進通風'],['減少環境影響','深屋簷遮陽減少冷房需求|利用自然採光減少白天開燈|收集雨水澆花|保留基地原有樹木|使用回收建材']]
+];
+const reads=groups.map(([title,...fields],i)=>{
+const box=document.createElement('fieldset');form.append(box);box.innerHTML='<legend>0'+(i+1)+'　'+title+'</legend>';
+const values=fields.map(([name,str],j)=>{
+const k=i+'-'+j,opts=str.split('|'),input=document.createElement('input');input.type='text';input.placeholder='其他／自填'+name;input.setAttribute('aria-label','自填'+name);input.value=state[k+'t']||'';
+if(i===2){
+const checks=opts.map(x=>{const l=document.createElement('label');l.className='pick';l.innerHTML='<input type="checkbox"> '+x;box.append(l);const b=l.firstChild;b.checked=(state[k]||[]).includes(x);return b});
+input.placeholder='其他活動，請用頓號分隔';const num=document.createElement('div');box.append(input,num);
+return ()=>{state[k]=opts.filter((_,a)=>checks[a].checked);state[k+'t']=input.value;const all=[...new Set([...state[k],...input.value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean)])];num.textContent='已選 '+all.length+' 項'+(all.length<3?'，再選 '+(3-all.length)+' 項':' ✓');return all.length>=3?all.join('、'):''}
+}
+const row=document.createElement('div'),select=document.createElement('select');row.className='pair';select.setAttribute('aria-label',name);select.add(new Option('請選擇'+name,''));opts.forEach(x=>select.add(new Option(x,x)));select.value=state[k]||'';row.append(select,input);box.append(row);
+return ()=>{state[k]=select.value;state[k+'t']=input.value;const v=input.value.trim()||select.value;return v?(fields.length>1?name+'：':'')+v:''}
+});return ()=>{const v=values.map(f=>f());return v.every(Boolean)?v.join('，'):''}
+});
+form.insertAdjacentHTML('beforeend','<h2>我的七題回答</h2><textarea readonly aria-label="七題回答"></textarea><div class="row"><button class="btn" type="button">複製七題回答</button><span role="status"></span></div>');
+const area=form.querySelector('textarea'),copy=form.querySelector('button'),msg=form.querySelector('[role=status]'),pre=prompt.querySelector('pre'),ai=prompt.querySelector('[data-copy]');
+prompt.closest('.box').querySelector('h2').textContent='草圖優化提示詞｜七題完成後自動帶入';
+async function send(t){try{await navigator.clipboard.writeText(t);return '已複製 ✓'}catch{const tmp=document.createElement('textarea');tmp.value=t;form.append(tmp);tmp.select();const ok=document.execCommand('copy');if(ok)tmp.remove();return ok?'已複製 ✓':'請選取文字手動複製'}}
+copy.onclick=async()=>msg.textContent=await send(area.value);
+ai.onclick=async()=>{ai.textContent=await send(pre.textContent);setTimeout(()=>ai.textContent='複製',1800)};
+function refresh(){
+const v=reads.map(f=>f()),n=v.filter(Boolean).length;
+form.querySelector('#n7').textContent=n+' / 7';
+area.value=v.map((x,i)=>(i+1)+'. '+groups[i][0]+'：'+(x||'尚未完成')).join('\n');
+msg.textContent=n===7?'可以複製到 Padlet':'請完成第 '+v.map((x,i)=>x?'':i+1).filter(Boolean).join('、')+' 題';
+copy.disabled=ai.disabled=n!==7;[copy,ai].forEach(b=>b.style.opacity=b.disabled?'.5':'1');
+pre.textContent=n===7?'請依照我上傳的住宅手繪草圖與以下設計說明，畫一張具透視感的建築師黑白線稿。保留原本的造型、入口、樓層、主要空間與特色空間位置，只優化比例、地形關係與細節。用線條與明暗表現材質，不要加入文字。若圖文矛盾，先問我再繪製。\n\n'+area.value:'完成上方七題後，這裡會顯示包含你設計想法的提示詞。';
+try{localStorage.setItem(key,JSON.stringify(state))}catch{msg.textContent+='（本機無法儲存）'}
+}
+form.oninput=refresh;form.onchange=refresh;refresh()
+}
+addEventListener('hashchange',build);build()
+})();
+</script>
 </body>
 </html>
