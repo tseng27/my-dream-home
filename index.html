@@ -59,7 +59,7 @@ main:has(.step-head){max-width:940px}.step-head .ic{display:none}.box{padding:cl
 </footer>
 <script src="config.js"></script>
 <script src="steps.js?v=4c3063c"></script>
-<script src="app.js"></script>
+<script src="app.js?v=73dce2b"></script>
 <script>
 (()=>{
 const root=document.querySelector('#app');
@@ -96,7 +96,7 @@ addEventListener('hashchange',enhance);enhance();
 #ideas .pick{display:inline-flex;align-items:center;padding:7px 11px;margin:3px;border:1px solid var(--line);border-radius:5px;cursor:pointer}
 #ideas .pick:has(:checked){background:#dceee4;border-color:var(--accent)}
 #ideas input{accent-color:var(--accent)}#ideas textarea{min-height:12em}#ideas select{cursor:pointer}
-@media(max-width:580px){#ideas .pair{grid-template-columns:1fr}}
+@media(max-width:580px){#ideas .pair{grid-template-columns:minmax(0,1fr)}#ideas input,#ideas textarea,#ideas select{font-size:16px}#ideas .pick,.row .btn,.vtabs button{min-height:44px}.row,.vtabs{flex-wrap:wrap}.box,.step-head>div{min-width:0;overflow-wrap:anywhere}.box{padding:16px}}
 </style>
 <script>
 (()=>{
