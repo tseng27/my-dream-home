@@ -172,7 +172,7 @@
       </a>
 
       <nav class="hidden md:flex items-center gap-7 text-sm text-[#4A4640]">
-        <a href="#tour-section" class="hover:text-black transition-colors">3D 空間漫遊</a>
+        <a href="#tour-section" class="hover:text-black transition-colors">360° 環景</a>
         <a href="#concept-section" class="hover:text-black transition-colors">設計理念</a>
         <a href="#process-section" class="hover:text-black transition-colors">設計過程</a>
         <a href="#video-section" class="hover:text-black transition-colors">形象影片</a>
@@ -359,7 +359,7 @@
         <div class="mt-8 pt-6 border-t border-black/10 flex flex-wrap items-center justify-between gap-3">
           <span id="archive-note" class="text-xs text-[#625E57]">對應 Padlet 第 1 欄任務說明</span>
           <button id="btn-jump-from-archive" type="button" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#9A744B] hover:text-[#181715] transition">
-            <span>前往 3D 空間漫遊</span>
+            <span>前往 360° 環景</span>
             <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -944,7 +944,7 @@
         function clear(){keys.clear();drag=null}
         mode.onclick=()=>{
           clear();api.active=!api.active;stageEl.classList.toggle('walking',api.active);
-          mode.textContent=api.active?'看 360° 環景':'回 3D 漫遊';
+          mode.textContent=api.active?'看 360° 環景':'進入 3D 漫遊';
           if(api.active){if(room!==currentSceneKey)jump(currentSceneKey);else locate()}
           else loadScene(room,false);
         };
@@ -983,7 +983,7 @@
           locate();eye.position.set(x/20,1.55,z/20);eye.rotation.set(pitch,yaw,0,'YXZ');
           eye.aspect=camera.aspect;eye.updateProjectionMatrix();renderer.render(world,eye);
         }
-        stageEl.classList.add('walking');jump('living');return api;
+        jump('living');api.active=false;stageEl.classList.remove('walking');mode.textContent='進入 3D 漫遊';return api;
       }
 
       function initThree() {
