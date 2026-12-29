@@ -19,7 +19,7 @@ function home(){
     <h1>從現在的生活，<br>想像未來的家</h1>
     <p>11 個步驟，從選一塊地開始，用 AI 把你的家畫出來、做成模型、拍成影片、放上網站。每一步都有任務、可以直接複製的提示詞、老師的示範和檢查清單。</p>
     <div class="row"><a class="btn" href="#/step/0">從這裡開始</a><a class="btn ghost" href="demo/">看示範網站</a></div>
-  </div><img src="img/03_interiors.jpg" alt="示範作品山嵐靜居的五個室內空間"></section>
+  </div><img src="img/03_interiors.jpg?v=shanlan52" alt="示範作品山嵐靜居的五個室內空間"></section>
   <div class="progress"><b>我的進度：${done} / ${STEPS.length} 步</b><div class="bar"><i style="width:${done/STEPS.length*100}%"></i></div>
   <div class="note">進度和勾選只存在這台裝置的瀏覽器裡，換手機或清除瀏覽紀錄就會不見；老師看不到。作品交 Padlet，具名 PDF 只交 Google Classroom 的 L3。</div></div>
   <div class="grid">${STEPS.map(s=>`<a class="card" href="#/step/${s.n}">${isDone(s.n)?'<span class="done">完成</span>':''}<span class="num">第 ${s.n} 步</span><h3>${s.icon} ${esc(s.title)}</h3><p>${esc(s.short)}</p></a>`).join('')}</div>
@@ -80,7 +80,7 @@ async function initViewer(){
   const geo=new T.SphereGeometry(10,60,40); geo.scale(-1,1,1);
   const mat=new T.MeshBasicMaterial(); const mesh=new T.Mesh(geo,mat); scene.add(mesh);
   const loader=new T.TextureLoader(); let lon=0,lat=0,drag=null;
-  let ticket=0;const load=i=>{const id=++ticket;lon=180;lat=0;loader.load('img/'+rooms[i][1]+'.jpg?v=3',tx=>{if(id!==ticket){tx.dispose();return}mat.map?.dispose();tx.colorSpace=T.SRGBColorSpace;mat.map=tx;mat.needsUpdate=true});[...tabs.children].forEach((b,j)=>b.classList.toggle('on',i==j))};
+  const views=[180,137,113,61,323];let roomIndex=0;let ticket=0;const load=i=>{const id=++ticket;roomIndex=i;lon=views[i];lat=0;loader.load('img/'+rooms[i][1]+'.jpg?v=3',tx=>{if(id!==ticket){tx.dispose();return}mat.map?.dispose();tx.colorSpace=T.SRGBColorSpace;mat.map=tx;mat.needsUpdate=true});[...tabs.children].forEach((b,j)=>b.classList.toggle('on',i==j))};
   rooms.forEach((rm,i)=>{const b=document.createElement('button');b.textContent=rm[0];b.onclick=()=>load(i);tabs.appendChild(b)});
   const size=()=>{const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   new ResizeObserver(size).observe(box);size();
@@ -91,7 +91,7 @@ async function initViewer(){
   for(const type of ['pointercancel','lostpointercapture'])box.addEventListener(type,()=>drag=null);
   const controls=document.createElement('div');controls.className='row';box.after(controls);
   let auto=false;
-  for(const [label,action] of [['向左看',()=>lon-=30],['回正',()=>{lon=180;lat=0}],['向右看',()=>lon+=30],['自動旋轉',b=>{auto=!auto;b.textContent=auto?'停止旋轉':'自動旋轉'}]]){
+  for(const [label,action] of [['向左看',()=>lon-=30],['回正',()=>{lon=views[roomIndex];lat=0}],['向右看',()=>lon+=30],['自動旋轉',b=>{auto=!auto;b.textContent=auto?'停止旋轉':'自動旋轉'}]]){
     const b=document.createElement('button');b.className='btn ghost';b.textContent=label;b.onclick=()=>action(b);controls.append(b)
   }
   load(0);
